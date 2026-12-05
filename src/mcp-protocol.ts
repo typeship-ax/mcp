@@ -1225,6 +1225,10 @@ export interface ResultOptions {
    * the result (an optional key) without being reported; a page checks its
    * items against the schema's items. */
   outputSchema?: Record<string, unknown>;
+  /** Complete REST result (or page-item) structure, independent of the
+   * display schema's depth budget. GraphQL selections may contain aliases. */
+  responseSchema?: unknown;
+  responseDefinitions?: Record<string, unknown>;
   /** Arguments nextPage must repeat from args (required path parameters
    * such as owner and repo; fields is repeated too): the next-page
    * parameters alone, a page_url for instance, would fail validation when
@@ -1241,7 +1245,7 @@ export interface ResultOptions {
 function unmatchedFieldsOutcome(value: unknown, fields: string[][] | null, perItem: boolean, options: ResultOptions, schema: unknown, page?: { nextPage: Record<string, unknown> | null }): ToolOutcome | null {
   if (fields === null) return null;
   const optional = new Set(options.optionalFields ?? []);
-  const unmatched = unmatchedFields(value, fields, schema).filter((u) => !optional.has(u.path));
+  const unmatched = unmatchedFields(value, fields, options.responseSchema ?? schema, options.responseDefinitions).filter((u) => !optional.has(u.path));
   if (unmatched.length === 0) return null;
   const write = options.safety !== "read";
   const maxChars = options.maxChars ?? DEFAULT_MAX_RESULT_CHARS;

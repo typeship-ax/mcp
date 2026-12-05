@@ -23,7 +23,7 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TypeshipClient, formatDebugEvent, type ClientOptions, type DebugEvent } from "./index.js";
 import { asApiResult, mediaTypeForPath } from "./core/http.js";
-import { GLOBALS, INPUT_TYPES, OMITTED_OPS, OPS, buildArgs, type OpSpec } from "./ops.js";
+import { GLOBALS, INPUT_TYPES, OMITTED_OPS, OPS, RESPONSE_SCHEMAS, buildArgs, type OpSpec } from "./ops.js";
 import {
   DEFAULT_MAX_RESULT_CHARS, SUPPORTED_PROTOCOL_VERSIONS, McpAccountLinkRequired, argumentsError, asJsonRpc, binaryOutcome, callSharedTool, checkRequestHeaders,
   createStdioRpcHandler, dataOutcome, errorOutcome, handleRpc, hiddenOperations, isRpcOutcome, pageOutcome, parseIncludeList, prepareCall, resolveReferences, serverInstructions,
@@ -264,7 +264,10 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
     hadCredential: !!remote || CLIENT_CREDENTIALS.get(client) === true,
     requiredScopes: requiredScopes(op.security),
   };
-  const shape = { fields, optionalFields, maxChars, pagination: op.pagination, args, safety: op.safety, outputSchema: op.outputSchema };
+  const shape = { fields, optionalFields, maxChars, pagination: op.pagination, args, safety: op.safety, outputSchema: op.outputSchema,
+    responseSchema: op.graphql ? undefined : RESPONSE_SCHEMAS.schemas[op.tool],
+    responseDefinitions: op.graphql ? undefined : RESPONSE_SCHEMAS.definitions,
+  };
   try {
     const target = (client as unknown as Record<string, Record<string, (...a: unknown[]) => unknown>>)[op.resource]!;
     let result = await asApiResult(target[op.method]!(...callArgs) as Promise<unknown>);

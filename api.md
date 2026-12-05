@@ -602,6 +602,13 @@ Input schema:
                   "description": "Also retry non-idempotent methods (POST/PATCH).",
                   "type": "boolean"
                 },
+                "idempotency_header": {
+                  "description": "Header the API reads an idempotency key from, such as Idempotency-Key. POST and PATCH operations that do not declare an idempotency key parameter send a new UUID in this header on each call, reuse it on every retry, and are retried like idempotent operations. Set it only when the API deduplicates requests on this header; otherwise a retried write can run twice. An empty string under operations turns it off for that operation.",
+                  "example": "Idempotency-Key",
+                  "maxLength": 100,
+                  "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]*$",
+                  "type": "string"
+                },
                 "disabled": {
                   "description": "Shorthand for max_retries 0.",
                   "type": "boolean"
@@ -1617,6 +1624,13 @@ Input schema:
                 "retry_non_idempotent": {
                   "description": "Also retry non-idempotent methods (POST/PATCH).",
                   "type": "boolean"
+                },
+                "idempotency_header": {
+                  "description": "Header the API reads an idempotency key from, such as Idempotency-Key. POST and PATCH operations that do not declare an idempotency key parameter send a new UUID in this header on each call, reuse it on every retry, and are retried like idempotent operations. Set it only when the API deduplicates requests on this header; otherwise a retried write can run twice. An empty string under operations turns it off for that operation.",
+                  "example": "Idempotency-Key",
+                  "maxLength": 100,
+                  "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]*$",
+                  "type": "string"
                 },
                 "disabled": {
                   "description": "Shorthand for max_retries 0.",
@@ -4900,6 +4914,13 @@ Input schema:
                   "description": "Also retry non-idempotent methods (POST/PATCH).",
                   "type": "boolean"
                 },
+                "idempotency_header": {
+                  "description": "Header the API reads an idempotency key from, such as Idempotency-Key. POST and PATCH operations that do not declare an idempotency key parameter send a new UUID in this header on each call, reuse it on every retry, and are retried like idempotent operations. Set it only when the API deduplicates requests on this header; otherwise a retried write can run twice. An empty string under operations turns it off for that operation.",
+                  "example": "Idempotency-Key",
+                  "maxLength": 100,
+                  "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]*$",
+                  "type": "string"
+                },
                 "disabled": {
                   "description": "Shorthand for max_retries 0.",
                   "type": "boolean"
@@ -6309,6 +6330,13 @@ Input schema:
                 "retry_non_idempotent": {
                   "description": "Also retry non-idempotent methods (POST/PATCH).",
                   "type": "boolean"
+                },
+                "idempotency_header": {
+                  "description": "Header the API reads an idempotency key from, such as Idempotency-Key. POST and PATCH operations that do not declare an idempotency key parameter send a new UUID in this header on each call, reuse it on every retry, and are retried like idempotent operations. Set it only when the API deduplicates requests on this header; otherwise a retried write can run twice. An empty string under operations turns it off for that operation.",
+                  "example": "Idempotency-Key",
+                  "maxLength": 100,
+                  "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]*$",
+                  "type": "string"
                 },
                 "disabled": {
                   "description": "Shorthand for max_retries 0.",
@@ -13017,6 +13045,13 @@ Input schema:
             "retry_non_idempotent": {
               "description": "Also retry non-idempotent methods (POST/PATCH).",
               "type": "boolean"
+            },
+            "idempotency_header": {
+              "description": "Header the API reads an idempotency key from, such as Idempotency-Key. POST and PATCH operations that do not declare an idempotency key parameter send a new UUID in this header on each call, reuse it on every retry, and are retried like idempotent operations. Set it only when the API deduplicates requests on this header; otherwise a retried write can run twice. An empty string under operations turns it off for that operation.",
+              "example": "Idempotency-Key",
+              "maxLength": 100,
+              "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]*$",
+              "type": "string"
             },
             "disabled": {
               "description": "Shorthand for max_retries 0.",
