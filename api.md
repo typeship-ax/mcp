@@ -449,6 +449,10 @@ Input schema:
                     "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\". Unmatched keys are reported as generation warnings.",
                     "type": "object"
                   },
+                  "naming": {
+                    "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server. Applied after every naming rule, so a chosen name stays the same when the Spec's other names or Typeship's naming rules change. Each language writes a name in its own case: `customers.balance_transactions.list` is `client.customers.balanceTransactions.list()` in TypeScript and `client.customers.balance_transactions.list()` in Python. Keys that match nothing, and names that would give two operations the same method, are reported as generation warnings and leave the derived name in place. In a PATCH, a supplied object replaces the stored one whole.",
+                    "type": "object"
+                  },
                   "auth": {
                     "description": "Selects a Project OAuth application for one Target. OAuth server metadata, applications, and identity policy remain Project-owned.",
                     "type": "object"
@@ -636,6 +640,49 @@ Input schema:
                   }
                 ]
               },
+              "type": "object"
+            },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server. Applied after every naming rule, so a chosen name stays the same when the Spec's other names or Typeship's naming rules change. Each language writes a name in its own case: `customers.balance_transactions.list` is `client.customers.balanceTransactions.list()` in TypeScript and `client.customers.balance_transactions.list()` in Python. Keys that match nothing, and names that would give two operations the same method, are reported as generation warnings and leave the derived name in place. In a PATCH, a supplied object replaces the stored one whole.",
+              "properties": {
+                "operations": {
+                  "description": "The resource path and method of each operation, keyed by operationId or \"METHOD /path\": `{\"GET /v1/customers/{customer}/balance_transactions\": \"customers.balance_transactions.list\"}`. Missing resources are created.",
+                  "additionalProperties": {
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "resources": {
+                  "description": "New paths for generated resources, keyed by the generated path as the API reference shows it: `{\"chatCompletions\": \"chat.completions\"}`. A resource moves with its sub-resources and keeps its method names. Applied before operations.",
+                  "additionalProperties": {
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "models": {
+                  "description": "Model names keyed by the schema's name in components.schemas: `{\"customer\": \"Customer\"}`. A chosen name is used exactly as written in every language.",
+                  "additionalProperties": {
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "client": {
+                  "description": "The client class name, such as `ParcelClient`. Used exactly as written in TypeScript and Python; Go clients are always named Client.",
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false,
               "type": "object"
             },
             "auth": {
@@ -1068,6 +1115,10 @@ Output schema:
               "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\".",
               "type": "object"
             },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server.",
+              "type": "object"
+            },
             "auth": {
               "description": "Public authentication defaults for generated clients and tools.",
               "type": "object"
@@ -1251,6 +1302,10 @@ Output schema:
                   },
                   "pagination": {
                     "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\". Unmatched keys are reported as generation warnings.",
+                    "type": "object"
+                  },
+                  "naming": {
+                    "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server. Applied after every naming rule, so a chosen name stays the same when the Spec's other names or Typeship's naming rules change. Each language writes a name in its own case: `customers.balance_transactions.list` is `client.customers.balanceTransactions.list()` in TypeScript and `client.customers.balance_transactions.list()` in Python. Keys that match nothing, and names that would give two operations the same method, are reported as generation warnings and leave the derived name in place. In a PATCH, a supplied object replaces the stored one whole.",
                     "type": "object"
                   },
                   "auth": {
@@ -1450,6 +1505,10 @@ Output schema:
             },
             "pagination": {
               "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\".",
+              "type": "object"
+            },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server.",
               "type": "object"
             },
             "auth": {
@@ -1659,6 +1718,49 @@ Input schema:
                   }
                 ]
               },
+              "type": "object"
+            },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server. Applied after every naming rule, so a chosen name stays the same when the Spec's other names or Typeship's naming rules change. Each language writes a name in its own case: `customers.balance_transactions.list` is `client.customers.balanceTransactions.list()` in TypeScript and `client.customers.balance_transactions.list()` in Python. Keys that match nothing, and names that would give two operations the same method, are reported as generation warnings and leave the derived name in place. In a PATCH, a supplied object replaces the stored one whole.",
+              "properties": {
+                "operations": {
+                  "description": "The resource path and method of each operation, keyed by operationId or \"METHOD /path\": `{\"GET /v1/customers/{customer}/balance_transactions\": \"customers.balance_transactions.list\"}`. Missing resources are created.",
+                  "additionalProperties": {
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "resources": {
+                  "description": "New paths for generated resources, keyed by the generated path as the API reference shows it: `{\"chatCompletions\": \"chat.completions\"}`. A resource moves with its sub-resources and keeps its method names. Applied before operations.",
+                  "additionalProperties": {
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "models": {
+                  "description": "Model names keyed by the schema's name in components.schemas: `{\"customer\": \"Customer\"}`. A chosen name is used exactly as written in every language.",
+                  "additionalProperties": {
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "client": {
+                  "description": "The client class name, such as `ParcelClient`. Used exactly as written in TypeScript and Python; Go clients are always named Client.",
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false,
               "type": "object"
             },
             "auth": {
@@ -2063,6 +2165,10 @@ Output schema:
             },
             "pagination": {
               "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\".",
+              "type": "object"
+            },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server.",
               "type": "object"
             },
             "auth": {
@@ -4950,6 +5056,49 @@ Input schema:
               },
               "type": "object"
             },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server. Applied after every naming rule, so a chosen name stays the same when the Spec's other names or Typeship's naming rules change. Each language writes a name in its own case: `customers.balance_transactions.list` is `client.customers.balanceTransactions.list()` in TypeScript and `client.customers.balance_transactions.list()` in Python. Keys that match nothing, and names that would give two operations the same method, are reported as generation warnings and leave the derived name in place. In a PATCH, a supplied object replaces the stored one whole.",
+              "properties": {
+                "operations": {
+                  "description": "The resource path and method of each operation, keyed by operationId or \"METHOD /path\": `{\"GET /v1/customers/{customer}/balance_transactions\": \"customers.balance_transactions.list\"}`. Missing resources are created.",
+                  "additionalProperties": {
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "resources": {
+                  "description": "New paths for generated resources, keyed by the generated path as the API reference shows it: `{\"chatCompletions\": \"chat.completions\"}`. A resource moves with its sub-resources and keeps its method names. Applied before operations.",
+                  "additionalProperties": {
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "models": {
+                  "description": "Model names keyed by the schema's name in components.schemas: `{\"customer\": \"Customer\"}`. A chosen name is used exactly as written in every language.",
+                  "additionalProperties": {
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "client": {
+                  "description": "The client class name, such as `ParcelClient`. Used exactly as written in TypeScript and Python; Go clients are always named Client.",
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "type": "object"
+            },
             "auth": {
               "description": "Selects a Project OAuth application for one Target. OAuth server metadata, applications, and identity policy remain Project-owned.",
               "properties": {
@@ -5490,6 +5639,10 @@ Output schema:
               "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\".",
               "type": "object"
             },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server.",
+              "type": "object"
+            },
             "auth": {
               "description": "Selects a Project OAuth application for one Target.",
               "type": "object"
@@ -5638,7 +5791,7 @@ Output schema:
     "items": {
       "type": "array",
       "items": {
-        "description": "All Targets follow reviewed SemVer. Before 1.0.0, breaking changes require a minor version; the policy is fixed rather than configurable.",
+        "description": "All Targets follow reviewed SemVer.",
         "properties": {
           "id": {
             "description": "Stable identifier for one configured generated product.",
@@ -5679,7 +5832,7 @@ Output schema:
               "python_sdk",
               "go_sdk"
             ],
-            "description": "Package type selected by a Target. Several Targets may use the same type. The CLI is a self-contained command-line package and requires no SDK Target.",
+            "description": "Package type selected by a Target.",
             "type": "string"
           },
           "status": {
@@ -5697,7 +5850,7 @@ Output schema:
             "type": "string"
           },
           "version_current": {
-            "description": "Read-only version of the Target's latest release, or null before its first release. Publishing status is separate; inspect the release for its results.",
+            "description": "Read-only version of the Target's latest release, or null before its first release.",
             "type": [
               "string",
               "null"
@@ -5712,7 +5865,7 @@ Output schema:
             "type": "string"
           },
           "checks": {
-            "description": "Required checks run against the code in the Draft. Generated checks and customer commands share one reproducible workflow; repository_required names existing repository checks. Supplying checks replaces all settings. Omitted generated restores build, package, and public_entrypoint; omitted repository_required and customer restore empty lists. An empty object restores these defaults. An empty array clears the corresponding list.",
+            "description": "Required checks run against the code in the Draft.",
             "properties": {
               "generated": {
                 "default": [
@@ -5752,57 +5905,61 @@ Output schema:
             "type": "object"
           },
           "config": {
-            "description": "Target-specific overrides merged over Project.config. GraphQL settings are Spec-owned and never appear here.",
+            "description": "Target-specific overrides merged over Project.config.",
             "anyOf": [
               {
-                "description": "Target-specific generation and delivery overrides. Authentication may only select a Project-owned OAuth application. OAuth server metadata, applications, and identity policy remain Project-owned. Self-hosted MCP access may be overridden for a Target-specific deployment.",
+                "description": "Target-specific generation and delivery overrides.",
                 "properties": {
                   "globals": {
-                    "description": "Wire names of query/header parameters that become settable once on the generated client and auto-apply to every operation that accepts them; per-call values win. Names that match nothing are reported as generation warnings.",
+                    "description": "Wire names of query/header parameters that become settable once on the generated client and auto-ap…",
                     "maxItems": 20,
                     "type": "array"
                   },
                   "include": {
-                    "description": "Generate only matching operations: tag names, or path globs such as `/zones/**` (`*` is one path segment, `**` any number), optionally after an HTTP method (`DELETE /zones/*`). Applied before the Spec size limit, with components nothing references any more removed, so a one-shot run can generate part of a Spec up to 64 MB. Selectors that match nothing are reported as generation warnings.",
+                    "description": "Generate only matching operations: tag names, or path globs such as `/zones/**` (`*` is one path se…",
                     "maxItems": 100,
                     "type": "array"
                   },
                   "exclude": {
-                    "description": "Leave out matching operations (tag names or path globs, as for `include`). Wins over `include`.",
+                    "description": "Leave out matching operations (tag names or path globs, as for `include`).",
                     "maxItems": 100,
                     "type": "array"
                   },
                   "retries": {
-                    "description": "Retry behavior. Top-level fields adjust every operation; operations maps operationId or \"METHOD /path\" keys to per-operation overrides.",
+                    "description": "Retry behavior.",
                     "type": "object"
                   },
                   "pagination": {
-                    "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\". Unmatched keys are reported as generation warnings.",
+                    "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\".",
+                    "type": "object"
+                  },
+                  "naming": {
+                    "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server.",
                     "type": "object"
                   },
                   "auth": {
-                    "description": "Selects a Project OAuth application for one Target. OAuth server metadata, applications, and identity policy remain Project-owned.",
+                    "description": "Selects a Project OAuth application for one Target.",
                     "type": "object"
                   },
                   "cli": {
-                    "description": "How the generated CLI behaves. Part of Config.",
+                    "description": "How the generated CLI behaves.",
                     "type": "object"
                   },
                   "mcp": {
-                    "description": "How generated MCP servers and the Typeship-hosted endpoint behave. Part of Config.",
+                    "description": "How generated MCP servers and the Typeship-hosted endpoint behave.",
                     "type": "object"
                   },
                   "readme": {
-                    "description": "Generated README behavior. Part of Config.",
+                    "description": "Generated README behavior.",
                     "type": "object"
                   },
                   "package": {
-                    "description": "Published-package metadata the API spec does not own. Repository is derived from each destination.",
+                    "description": "Published-package metadata the API spec does not own.",
                     "type": "object"
                   },
                   "docs_url": {
                     "format": "uri",
-                    "description": "The API's documentation site. Read through its llms.txt by the generated CLI's docs command, the MCP server's docs tools, and the package's AGENTS.md. Defaults to the Spec's externalDocs URL.",
+                    "description": "The API's documentation site.",
                     "type": [
                       "string",
                       "null"
@@ -5870,7 +6027,7 @@ Output schema:
     },
     "truncated": {
       "type": "object",
-      "description": "Present when the page was cut to fit the result size cap: how many items were omitted and how to get them",
+      "description": "Present when the page was cut to fit the result size cap: how many items were omitted and how to ge…",
       "additionalProperties": true
     }
   }
@@ -6072,6 +6229,10 @@ Output schema:
             },
             "pagination": {
               "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\".",
+              "type": "object"
+            },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server.",
               "type": "object"
             },
             "auth": {
@@ -6365,6 +6526,49 @@ Input schema:
                   }
                 ]
               },
+              "type": "object"
+            },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server. Applied after every naming rule, so a chosen name stays the same when the Spec's other names or Typeship's naming rules change. Each language writes a name in its own case: `customers.balance_transactions.list` is `client.customers.balanceTransactions.list()` in TypeScript and `client.customers.balance_transactions.list()` in Python. Keys that match nothing, and names that would give two operations the same method, are reported as generation warnings and leave the derived name in place. In a PATCH, a supplied object replaces the stored one whole.",
+              "properties": {
+                "operations": {
+                  "description": "The resource path and method of each operation, keyed by operationId or \"METHOD /path\": `{\"GET /v1/customers/{customer}/balance_transactions\": \"customers.balance_transactions.list\"}`. Missing resources are created.",
+                  "additionalProperties": {
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "resources": {
+                  "description": "New paths for generated resources, keyed by the generated path as the API reference shows it: `{\"chatCompletions\": \"chat.completions\"}`. A resource moves with its sub-resources and keeps its method names. Applied before operations.",
+                  "additionalProperties": {
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "models": {
+                  "description": "Model names keyed by the schema's name in components.schemas: `{\"customer\": \"Customer\"}`. A chosen name is used exactly as written in every language.",
+                  "additionalProperties": {
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "client": {
+                  "description": "The client class name, such as `ParcelClient`. Used exactly as written in TypeScript and Python; Go clients are always named Client.",
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false,
               "type": "object"
             },
             "auth": {
@@ -6785,6 +6989,10 @@ Output schema:
             },
             "pagination": {
               "description": "Per-operation pagination control, keyed by operationId or \"METHOD /path\".",
+              "type": "object"
+            },
+            "naming": {
+              "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server.",
               "type": "object"
             },
             "auth": {
@@ -12988,7 +13196,7 @@ Input schema:
       "type": "string"
     },
     "config": {
-      "description": "Everything Typeship needs beyond the Spec, in one object: generation customization (globals, retries, pagination, readme) and how the generated tooling behaves (cli, mcp, package, docs_url). Plain configuration. Typeship never requires vendor extensions inside the Spec itself. One-shot generation also accepts GraphQL settings here; stored projects keep those settings on their Spec.",
+      "description": "Everything Typeship needs beyond the Spec, in one object: generation customization (globals, retries, pagination, naming, readme) and how the generated tooling behaves (cli, mcp, package, docs_url). Plain configuration. Typeship never requires vendor extensions inside the Spec itself. One-shot generation also accepts GraphQL settings here; stored projects keep those settings on their Spec.",
       "properties": {
         "globals": {
           "description": "Wire names of query/header parameters that become settable once on the generated client and auto-apply to every operation that accepts them; per-call values win. Names that match nothing are reported as generation warnings.",
@@ -13121,6 +13329,49 @@ Input schema:
               }
             ]
           },
+          "type": "object"
+        },
+        "naming": {
+          "description": "Names to use instead of the ones generation derives, in every generated SDK, CLI, and MCP server. Applied after every naming rule, so a chosen name stays the same when the Spec's other names or Typeship's naming rules change. Each language writes a name in its own case: `customers.balance_transactions.list` is `client.customers.balanceTransactions.list()` in TypeScript and `client.customers.balance_transactions.list()` in Python. Keys that match nothing, and names that would give two operations the same method, are reported as generation warnings and leave the derived name in place. In a PATCH, a supplied object replaces the stored one whole.",
+          "properties": {
+            "operations": {
+              "description": "The resource path and method of each operation, keyed by operationId or \"METHOD /path\": `{\"GET /v1/customers/{customer}/balance_transactions\": \"customers.balance_transactions.list\"}`. Missing resources are created.",
+              "additionalProperties": {
+                "maxLength": 200,
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "resources": {
+              "description": "New paths for generated resources, keyed by the generated path as the API reference shows it: `{\"chatCompletions\": \"chat.completions\"}`. A resource moves with its sub-resources and keeps its method names. Applied before operations.",
+              "additionalProperties": {
+                "maxLength": 200,
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$",
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "models": {
+              "description": "Model names keyed by the schema's name in components.schemas: `{\"customer\": \"Customer\"}`. A chosen name is used exactly as written in every language.",
+              "additionalProperties": {
+                "maxLength": 100,
+                "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "client": {
+              "description": "The client class name, such as `ParcelClient`. Used exactly as written in TypeScript and Python; Go clients are always named Client.",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false,
           "type": "object"
         },
         "graphql": {
