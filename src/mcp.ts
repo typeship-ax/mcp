@@ -22,8 +22,8 @@ import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TypeshipClient, formatDebugEvent, type ClientOptions, type DebugEvent } from "./index.js";
-import { asApiResult, mediaTypeForPath } from "./core/http.js";
-import { GLOBALS, INPUT_TYPES, OMITTED_OPS, OPS, buildArgs, type OpSpec } from "./ops.js";
+import { asApiResult, mediaTypeForPath, withoutEnvironmentCredentials } from "./core/http.js";
+import { GLOBALS, INPUT_TYPES, OMITTED_OPS, OPS, RESPONSE_SCHEMAS, buildArgs, type OpSpec } from "./ops.js";
 import {
   DEFAULT_MAX_RESULT_CHARS, SUPPORTED_PROTOCOL_VERSIONS, McpAccountLinkRequired, argumentsError, asJsonRpc, binaryOutcome, callSharedTool, checkRequestHeaders,
   createStdioRpcHandler, dataOutcome, errorOutcome, handleRpc, hiddenOperations, isRpcOutcome, pageOutcome, parseIncludeList, prepareCall, resolveReferences, serverInstructions,
@@ -43,7 +43,7 @@ export { McpAccountLinkRequired } from "./mcp-protocol.js";
 const BIN = "typeship";
 const PKG_NAME = "@typeship-ax/mcp";
 const SERVER_NAME = "typeship-mcp";
-const SERVER_VERSION = "0.23.0";
+const SERVER_VERSION = "0.24.0";
 /** The MCP client's announced name (clientInfo in request _meta), for the User-Agent. */
 let MCP_CLIENT_NAME: string | null = null;
 function noteClientInfo(message: unknown): void {
@@ -65,7 +65,7 @@ const TOOL_MODE: "operations" | "meta" = "meta";
 /** Project-supplied guidance appended to the server instructions. */
 const CUSTOM_INSTRUCTIONS: string | null = null;
 /** The tool that returns the caller (the CLI's whoami target), named in the instructions. */
-const IDENTITY_TOOL: string | null = null;
+const IDENTITY_TOOL: string | null = "organization_get";
 /** Surface switches: reads only, and/or a subset of resources or tools.
  * Flags win over the environment. */
 const ARGV = process.argv.slice(2);
@@ -108,7 +108,7 @@ function makeClient(op: OpSpec): TypeshipClient {
   if (BASIC && process.env[BASIC.envUser] !== undefined && process.env[BASIC.envPass] !== undefined) explicitOptions.add("basicAuth");
 
   namedCredentialAvailability(NAMED_SCHEMES, explicitOptions, envNamed);
-  const identityPolicy = {};
+  const identityPolicy = {"organization":"/id"};
   const identityOp = OPS.find((candidate) => candidate.tool === IDENTITY_TOOL);
   const identity: IdentityConfiguration | undefined = identityOp && Object.keys(identityPolicy).length ? { operation: identityOp.resource + "." + identityOp.method, fields: identityPolicy } : undefined;
   const explicitCredentials = op.credentialOptions?.some((alternative) => alternative.length > 0 && alternative.every((option) => explicitOptions.has(option)));
@@ -264,9 +264,13 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
     hadCredential: !!remote || CLIENT_CREDENTIALS.get(client) === true,
     requiredScopes: requiredScopes(op.security),
   };
-  const shape = { fields, optionalFields, maxChars, pagination: op.pagination, args, safety: op.safety, outputSchema: op.outputSchema };
+  const shape = { fields, optionalFields, maxChars, pagination: op.pagination, args, safety: op.safety, outputSchema: op.outputSchema,
+    responseSchema: op.graphql ? undefined : RESPONSE_SCHEMAS.schemas[op.tool],
+    responseDefinitions: op.graphql ? undefined : RESPONSE_SCHEMAS.definitions,
+  };
   try {
-    const target = (client as unknown as Record<string, Record<string, (...a: unknown[]) => unknown>>)[op.resource]!;
+    // A sub-resource's path is dotted (customers.cards): walk it.
+    const target = op.resource.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], client) as Record<string, (...a: unknown[]) => unknown>;
     let result = await asApiResult(target[op.method]!(...callArgs) as Promise<unknown>);
     if (!result.ok) return errorOutcome(result.error, errorContext);
     if (op.httpMethod === "POST" && op.path === "/projects/{project_id}/generate") {
@@ -523,12 +527,13 @@ async function authorizedHttp(request: Request, authorizer: ReturnType<typeof cr
     if (credentials.baseUrl !== undefined && credentials.baseUrl !== baseUrl) throw new Error("API credentials target a different API URL.");
     const token = request.headers.get("authorization")!.slice(7);
     const transport = credentials.fetch ?? fetch;
-    const created = new TypeshipClient({ ...credentials, baseUrl, fetch: async (input, init) => {
+    // Only the caller's own credentials: never the server's environment.
+    const created = withoutEnvironmentCredentials(() => new TypeshipClient({ ...credentials, baseUrl, fetch: async (input, init) => {
       const headers = new Headers(init?.headers);
       const destination = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
       if ([...headers.values()].some(value => value === token || value === "Bearer " + token) || [...destination.searchParams.values()].includes(token)) throw new Error("An MCP connection token cannot authorize an upstream API request.");
       return transport(input, init);
-    } });
+    } }));
     const { basicAuth, credentials: named } = credentials as unknown as { basicAuth?: unknown; credentials?: unknown };
     CLIENT_BASIC.set(created, { basicAuth, credentials: named });
     return created;
@@ -652,8 +657,33 @@ function toolsSwitchProblem(): string | null {
   const resources = [...new Set(OPS.map((op) => op.resource))];
   return TOOLS_SWITCH + " names nothing in this API: " + unmatched.join(", ") + ". Resources: " + resources.slice(0, 30).join(", ") + (resources.length > 30 ? ", …" : "") + ".";
 }
+/** The flags this server reads. Anything else is a typo (--readonly) or a
+ * CLI flag passed to the wrong binary, and would otherwise be ignored. */
+const SERVER_FLAGS = "--read-only, --tools <list>, --header \"Name: value\", --profile <name>, --http [port]";
+function argvProblem(): string | null {
+  for (let i = 0; i < ARGV.length; i++) {
+    const arg = ARGV[i]!;
+    if (arg === "--read-only" || arg.startsWith("--header=") || arg.startsWith("--profile=")) continue;
+    if (arg === "--tools" || arg === "--header" || arg === "--profile") {
+      // A value-taking flag must not swallow the next flag as its value.
+      const value = ARGV[++i];
+      if (value === undefined || value.startsWith("-")) {
+        return arg === "--tools" ? "--tools needs a comma-separated list of resources, tool names, or resource.method."
+          : arg === "--header" ? "--header needs a value such as \"Name: value\"."
+          : "--profile needs a profile name.";
+      }
+      continue;
+    }
+    if (arg === "--http") {
+      if (ARGV[i + 1] !== undefined && /^\d+$/.test(ARGV[i + 1]!)) i++;
+      continue;
+    }
+    return (arg.startsWith("-") ? "unknown flag " : "unexpected argument ") + JSON.stringify(arg) + ". This server takes " + SERVER_FLAGS + ".";
+  }
+  return null;
+}
 if (invokedDirectly()) {
-  const problem = toolsSwitchProblem();
+  const problem = argvProblem() ?? toolsSwitchProblem();
   if (problem !== null) {
     process.stderr.write(SERVER_NAME + ": " + problem + "\n");
     process.exit(2);

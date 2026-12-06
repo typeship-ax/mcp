@@ -636,9 +636,11 @@ export function visibleOps<T extends OpLike>(ops: T[], options: SurfaceOptions =
   return out;
 }
 
+/** A resource includes its sub-resources: "accounts" keeps accounts.avatar's tools. */
 function includedBy(op: OpLike, wanted: Set<string>): boolean {
+  const path = op.resource?.toLowerCase().split(".") ?? [];
   return wanted.has(op.tool.toLowerCase()) ||
-    (op.resource !== undefined && wanted.has(op.resource.toLowerCase())) ||
+    path.some((_, index) => wanted.has(path.slice(0, index + 1).join("."))) ||
     (op.resource !== undefined && op.method !== undefined && wanted.has((op.resource + "." + op.method).toLowerCase()));
 }
 
@@ -1225,6 +1227,10 @@ export interface ResultOptions {
    * the result (an optional key) without being reported; a page checks its
    * items against the schema's items. */
   outputSchema?: Record<string, unknown>;
+  /** Complete REST result (or page-item) structure, independent of the
+   * display schema's depth budget. GraphQL selections may contain aliases. */
+  responseSchema?: unknown;
+  responseDefinitions?: Record<string, unknown>;
   /** Arguments nextPage must repeat from args (required path parameters
    * such as owner and repo; fields is repeated too): the next-page
    * parameters alone, a page_url for instance, would fail validation when
@@ -1241,7 +1247,7 @@ export interface ResultOptions {
 function unmatchedFieldsOutcome(value: unknown, fields: string[][] | null, perItem: boolean, options: ResultOptions, schema: unknown, page?: { nextPage: Record<string, unknown> | null }): ToolOutcome | null {
   if (fields === null) return null;
   const optional = new Set(options.optionalFields ?? []);
-  const unmatched = unmatchedFields(value, fields, schema).filter((u) => !optional.has(u.path));
+  const unmatched = unmatchedFields(value, fields, options.responseSchema ?? schema, options.responseDefinitions).filter((u) => !optional.has(u.path));
   if (unmatched.length === 0) return null;
   const write = options.safety !== "read";
   const maxChars = options.maxChars ?? DEFAULT_MAX_RESULT_CHARS;
@@ -1531,17 +1537,18 @@ function payloadFailureCode(code: unknown): ErrorCode | undefined {
 }
 
 /** The vendor's own code on an in-band GraphQL error: the first error's
- * extensions.code, or its type (GitHub). */
+ * extensions.code, else its type (GitHub), skipping an empty or non-string
+ * code as the SDKs do. */
 function graphqlVendorCode(error: unknown): string | undefined {
   const first = (error as { errors?: { extensions?: { code?: unknown }; type?: unknown }[] } | null)?.errors?.[0];
-  const code = first?.extensions?.code ?? first?.type;
-  return typeof code === "string" && code !== "" ? code : undefined;
+  const code = [first?.extensions?.code, first?.type].find((value) => typeof value === "string" && value !== "");
+  return typeof code === "string" ? code : undefined;
 }
 
 /** GraphQL error codes whose meaning is settled (Apollo's standard codes,
  * GitHub's types, Linear's codes), by recovery class. Any other code is
  * passed through as is, with no guessed next step. The CLI's
- * classification (cli-agent.ts) uses the same table. */
+ * classification uses the same table. */
 function graphqlErrorClass(code: string): "not_found" | "unauthenticated" | "forbidden" | "bad_input" | "rate_limited" | undefined {
   const c = code.toUpperCase();
   if (c === "NOT_FOUND") return "not_found";
@@ -1864,7 +1871,9 @@ interface ArgumentContext { tool: string; types?: InputTypes; path: string[]; ty
  * Each top-level argument is spelled out as deep as fits its budget. */
 function referenceArguments(schema: Record<string, unknown>, lines: string[], context: ArgumentContext): void {
   const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
-  for (const name of Object.keys(properties)) {
+  // Deprecated arguments come last, after everything a new call should use.
+  const ordered = [...Object.keys(properties).filter((name) => !isDeprecatedSchema(properties[name])), ...Object.keys(properties).filter((name) => isDeprecatedSchema(properties[name]))];
+  for (const name of ordered) {
     const only = { ...schema, properties: { [name]: properties[name] } };
     let block: string[] = [];
     // Deepest first; then the same depth without listing the field names
@@ -1878,11 +1887,27 @@ function referenceArguments(schema: Record<string, unknown>, lines: string[], co
   }
 }
 
+/** The schema marks the field deprecated. */
+function isDeprecatedSchema(schema: unknown): boolean {
+  return !!schema && typeof schema === "object" && (schema as { deprecated?: unknown }).deprecated === true;
+}
+
+/**
+ * Deprecated fields in the compact reference: a top-level argument keeps its
+ * line (after the current ones), and nested fields collapse to one names-only
+ * line, so obsolete filters do not crowd out current ones. A path lookup
+ * still gives any deprecated field in full.
+ */
 function referenceArgumentLines(schema: Record<string, unknown>, depth: number, maxDepth: number, names: boolean, indent: string, lines: string[], context: ArgumentContext): void {
   const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
   const required = new Set(Array.isArray(schema.required) ? schema.required as string[] : []);
+  const deprecated: string[] = [];
   for (const [name, child] of Object.entries(properties)) {
     if (!child || typeof child !== "object") continue;
+    if (depth > 0 && isDeprecatedSchema(child) && !required.has(name)) {
+      deprecated.push(name);
+      continue;
+    }
     const description = argumentProse(child.description);
     const extras = [
       ...(child.default !== undefined && !/\bdefault\b/i.test(description) ? ["default " + JSON.stringify(child.default)] : []),
@@ -1906,10 +1931,16 @@ function referenceArgumentLines(schema: Record<string, unknown>, depth: number, 
       continue;
     }
     if (!names) continue;
-    const keys = Object.keys(nested.properties as object);
+    const fields = nested.properties as Record<string, unknown>;
+    // A deprecated field the API still requires keeps its name here.
+    const nestedRequired = new Set(Array.isArray(nested.required) ? nested.required as string[] : []);
+    const keys = Object.keys(fields).filter((key) => !isDeprecatedSchema(fields[key]) || nestedRequired.has(key));
+    const obsolete = Object.keys(fields).length - keys.length;
     // Field types (and any cut names) are one path lookup away.
-    lines.push(indent + "  fields: " + keys.slice(0, 40).join(", ") + (keys.length > 40 ? ", … " + (keys.length - 40) + " more: read_docs " + JSON.stringify({ page: context.tool, path: path.join(".") }) + " lists all" : ""));
+    lines.push(indent + "  fields: " + keys.slice(0, 40).join(", ") + (keys.length > 40 ? ", … " + (keys.length - 40) + " more: read_docs " + JSON.stringify({ page: context.tool, path: path.join(".") }) + " lists all" : "")
+      + (obsolete > 0 ? " (and " + obsolete + " deprecated)" : ""));
   }
+  if (deprecated.length > 0) lines.push(indent + "deprecated, avoid: " + deprecated.slice(0, 40).join(", ") + (deprecated.length > 40 ? ", … " + (deprecated.length - 40) + " more" : ""));
 }
 
 /** A result's shape in one line: keys and types, one level into objects. */
