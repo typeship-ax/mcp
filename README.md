@@ -12,7 +12,7 @@ MCP clients start the server with `npx`, so it needs no separate installation (s
 npm install --global @typeship-ax/mcp@0.24.0
 ```
 
-Requires Node.js 20+.
+Requires Node.js 22+.
 
 ## Connect an MCP client
 
