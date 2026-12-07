@@ -23,6 +23,8 @@ Safety: **write** · Authentication: **required**
 Creates a Project from a URL or GitHub Spec.
 Automatic generation is enabled by default for a saved Project.
 
+This is a create shortcut: the inline `spec` and `targets`, including each Target's initial `deliveries`, create the Spec, Targets, and Deliveries in one request. Afterwards each is its own resource. The Project does not return or update them: change the Spec with `updateSpec`, Targets with `createTarget`, `updateTarget`, and `deleteTarget`, and Deliveries with `createDelivery`, `updateDelivery`, and `deleteDelivery`.
+
 Free includes one saved Project, all selected Targets, and the first 25 operations per Target, with regeneration, history, delivery pull requests, and previews. Pro supports additional Projects and all operations. One-shot generation does not use a Project slot.
 
 Input schema:
@@ -343,7 +345,7 @@ Input schema:
       }
     },
     "targets": {
-      "description": "Initial first-class Targets. More than one may use the same generator with different identities or Deliveries.",
+      "description": "Initial first-class Targets. More than one may use the same type with different identities or Deliveries.",
       "minItems": 1,
       "items": {
         "properties": {
@@ -4129,9 +4131,9 @@ Output schema:
               "status": {
                 "enum": [
                   "passed",
-                  "blocked"
+                  "failed"
                 ],
-                "description": "passed: no Diagnostic fails the Spec's Diagnostic policy. blocked: at least one does; retrieve with include=diagnostics and fix those marked blocking.",
+                "description": "passed: no Diagnostic fails the Spec's Diagnostic policy. failed: at least one does; retrieve with include=diagnostics and fix those marked blocking.",
                 "type": "string"
               },
               "error_count": {
@@ -4316,7 +4318,7 @@ Get a Spec Revision
 
 Safety: **read** · Authentication: **required**
 
-Returns metadata for a saved Spec Revision with a Diagnostics summary. Pass `include=diagnostics` to add every Diagnostic, evaluated with the Spec's current patches and Diagnostic policy. Add `filter=blocking` to receive only the locations that fail the policy, which is what to fix when `diagnostic_summary.status` is blocked. List its source files and resolved document with listSpecRevisionFiles.
+Returns metadata for a saved Spec Revision with a Diagnostics summary. Pass `include=diagnostics` to add every Diagnostic, evaluated with the Spec's current patches and Diagnostic policy. Add `filter=blocking` to receive only the locations that fail the policy, which is what to fix when `diagnostic_summary.status` is `failed`. List its source files and resolved document with listSpecRevisionFiles.
 
 Input schema:
 
@@ -4474,7 +4476,7 @@ Output schema:
         "status": {
           "enum": [
             "passed",
-            "blocked"
+            "failed"
           ],
           "description": "passed: no Diagnostic fails the Spec's Diagnostic policy.",
           "type": "string"
@@ -4845,7 +4847,7 @@ Create a Target
 
 Safety: **write** · Authentication: **required**
 
-Creates a Target with its own configuration, Deliveries, and release history. Multiple Targets can use the same generator.
+Creates a Target with its own configuration, Deliveries, and release history. Multiple Targets can use the same type.
 
 Input schema:
 
@@ -7351,8 +7353,11 @@ Output schema:
       ]
     },
     "commit_sha": {
-      "description": "Git commit containing the accepted package. Compare it with the Delivery repository history or checked-out commit.",
-      "pattern": "^[0-9a-fA-F]{40}$",
+      "description": "A full Git commit SHA in lowercase hexadecimal.",
+      "examples": [
+        "0123456789abcdef0123456789abcdef01234567"
+      ],
+      "pattern": "^[a-f0-9]{40}$",
       "type": "string"
     },
     "checks": {
@@ -7372,17 +7377,23 @@ Output schema:
           },
           "status": {
             "enum": [
-              "pending",
+              "queued",
               "passed",
               "failed",
               "not_assessed"
             ],
+            "description": "queued: the check has not reported for commit_sha yet. passed and failed: its result. not_assessed: it cannot run until the Draft is generated.",
             "type": "string"
           },
           "reason": {
             "type": "string"
           },
           "commit_sha": {
+            "description": "A full Git commit SHA in lowercase hexadecimal.",
+            "examples": [
+              "0123456789abcdef0123456789abcdef01234567"
+            ],
+            "pattern": "^[a-f0-9]{40}$",
             "type": "string"
           },
           "url": {
@@ -7409,9 +7420,10 @@ Output schema:
         "properties": {
           "source": {
             "enum": [
-              "source_pr",
-              "draft_pr"
+              "source_pull_request",
+              "draft_pull_request"
             ],
+            "description": "Where the approval was given: the pull request that changed the Spec source, or the Draft pull request.",
             "type": "string"
           },
           "reason": {
@@ -7421,6 +7433,11 @@ Output schema:
             "type": "string"
           },
           "approved_sha": {
+            "description": "A full Git commit SHA in lowercase hexadecimal.",
+            "examples": [
+              "0123456789abcdef0123456789abcdef01234567"
+            ],
+            "pattern": "^[a-f0-9]{40}$",
             "type": "string"
           },
           "approved_at": {
@@ -8996,15 +9013,18 @@ Output schema:
       "anyOf": [
         {
           "properties": {
-            "generated": {
+            "generated_count": {
+              "description": "Operations in the package.",
               "minimum": 0,
               "type": "integer"
             },
-            "omitted": {
+            "omitted_count": {
+              "description": "Operations left out of the package.",
               "minimum": 0,
               "type": "integer"
             },
-            "total": {
+            "total_count": {
+              "description": "Operations in the Spec.",
               "minimum": 0,
               "type": "integer"
             },
@@ -9412,15 +9432,18 @@ Output schema:
             "anyOf": [
               {
                 "properties": {
-                  "generated": {
+                  "generated_count": {
+                    "description": "Operations in the package.",
                     "minimum": 0,
                     "type": "integer"
                   },
-                  "omitted": {
+                  "omitted_count": {
+                    "description": "Operations left out of the package.",
                     "minimum": 0,
                     "type": "integer"
                   },
-                  "total": {
+                  "total_count": {
+                    "description": "Operations in the Spec.",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -9830,12 +9853,12 @@ Input schema:
     "status": {
       "enum": [
         "idle",
-        "working",
+        "running",
         "action_required",
         "ready",
         "merged"
       ],
-      "description": "idle: the open Draft has no pending change; generate the Target to start one. working: Typeship is generating, carrying repository edits forward, applying decisions, or checking the Draft; retrieve it again. action_required: use the typed reason to find the customer's next action. ready: required checks passed on head_sha; merge the pull request. merged: the pull request merged and the Draft is final; retrieve the Target for the draft_id of its next Draft.",
+      "description": "idle: the open Draft has no pending change; generate the Target to start one. running: Typeship is generating, carrying repository edits forward, applying decisions, or checking the Draft; retrieve it again. action_required: use the typed reason to find the customer's next action. ready: required checks passed on head_sha; merge the pull request. merged: the pull request merged and the Draft is final; retrieve the Target for the draft_id of its next Draft.",
       "type": "string"
     },
     "fields": {
@@ -9903,7 +9926,7 @@ Output schema:
           "status": {
             "enum": [
               "idle",
-              "working",
+              "running",
               "action_required",
               "ready",
               "merged"
@@ -9955,16 +9978,31 @@ Output schema:
               }
             ]
           },
-          "version": {
-            "description": "Null until the Draft has a generated change, and on a merged Draft.",
-            "anyOf": [
-              {
-                "description": "How version_next relates to the assessed change.",
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
+          "version_previous": {
+            "description": "Latest release version that version_next is compared with.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version_bump_required": {
+            "enum": [
+              "major",
+              "minor",
+              "patch",
+              null
+            ],
+            "description": "Minimum assessed version bump.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version_correct": {
+            "description": "Whether version_next satisfies the assessed change.",
+            "type": [
+              "boolean",
+              "null"
             ]
           },
           "errors": {
@@ -9998,9 +10036,18 @@ Output schema:
           },
           "head_sha": {
             "description": "Draft commit that compatibility, version, checks, and conflicts describe.",
-            "type": [
-              "string",
-              "null"
+            "anyOf": [
+              {
+                "description": "A full Git commit SHA in lowercase hexadecimal.",
+                "examples": [
+                  "0123456789abcdef0123456789abcdef01234567"
+                ],
+                "pattern": "^[a-f0-9]{40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "pull_request": {
@@ -10054,18 +10101,17 @@ Output schema:
             "format": "date-time",
             "type": "string"
           },
-          "conflicts": {
-            "description": "Conflict counts for the current merge stage; null when the Draft has no conflicts.",
-            "anyOf": [
-              {
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "conflict_count": {
+            "description": "Conflicts in the current merge stage; 0 when the Draft has none.",
+            "minimum": 0,
+            "type": "integer"
           },
-          "customized_files": {
+          "conflict_decided_count": {
+            "description": "Conflicts with a saved decision for head_sha.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "customized_file_count": {
             "description": "Files where the Draft differs from the last accepted package; null until the Draft is integrated.",
             "minimum": 0,
             "type": [
@@ -10074,7 +10120,7 @@ Output schema:
             ]
           },
           "history_recovery": {
-            "description": "Present only while status is action_required and reason is history_rewritten.",
+            "description": "Present only with include=history_recovery on getDraft.",
             "anyOf": [
               {
                 "description": "The approval inputs for a default-branch history rewrite.",
@@ -10131,7 +10177,7 @@ Get a Draft
 
 Safety: **read** · Authentication: **required**
 
-Returns the Draft's status. An open Draft also reports its typed reason when action is required, next version and its source, compatibility and version assessment, blocking errors, checks, and conflict counts. The response carries an `ETag`; send it in `If-Match` when updating the Draft to avoid changing a newer version selection.
+Returns the Draft's status. An open Draft also reports its typed reason when action is required, next version and its source, compatibility and version assessment, blocking errors, checks, and conflict counts. Request the cumulative changelog with `include=changelog`, and the recovery inputs for a rewritten default branch with `include=history_recovery`. The response carries an `ETag`; send it in `If-Match` when updating the Draft to avoid changing a newer version selection.
 
 Input schema:
 
@@ -10146,6 +10192,19 @@ Input schema:
       ],
       "pattern": "^drf_[a-z0-9]{16}$",
       "type": "string"
+    },
+    "include": {
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "changelog",
+          "history_recovery"
+        ],
+        "type": "string"
+      },
+      "type": "array",
+      "description": "Add related data to the response, comma-separated. changelog adds changes.changelog. history_recovery adds history_recovery, the inputs for recoverDraft."
     },
     "fields": {
       "type": "array",
@@ -10211,7 +10270,7 @@ Output schema:
     "status": {
       "enum": [
         "idle",
-        "working",
+        "running",
         "action_required",
         "ready",
         "merged"
@@ -10263,16 +10322,31 @@ Output schema:
         }
       ]
     },
-    "version": {
-      "description": "Null until the Draft has a generated change, and on a merged Draft.",
-      "anyOf": [
-        {
-          "description": "How version_next relates to the assessed change.",
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
+    "version_previous": {
+      "description": "Latest release version that version_next is compared with.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_bump_required": {
+      "enum": [
+        "major",
+        "minor",
+        "patch",
+        null
+      ],
+      "description": "Minimum assessed version bump.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_correct": {
+      "description": "Whether version_next satisfies the assessed change.",
+      "type": [
+        "boolean",
+        "null"
       ]
     },
     "errors": {
@@ -10306,9 +10380,18 @@ Output schema:
     },
     "head_sha": {
       "description": "Draft commit that compatibility, version, checks, and conflicts describe.",
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "description": "A full Git commit SHA in lowercase hexadecimal.",
+          "examples": [
+            "0123456789abcdef0123456789abcdef01234567"
+          ],
+          "pattern": "^[a-f0-9]{40}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "pull_request": {
@@ -10362,18 +10445,17 @@ Output schema:
       "format": "date-time",
       "type": "string"
     },
-    "conflicts": {
-      "description": "Conflict counts for the current merge stage; null when the Draft has no conflicts.",
-      "anyOf": [
-        {
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ]
+    "conflict_count": {
+      "description": "Conflicts in the current merge stage; 0 when the Draft has none.",
+      "minimum": 0,
+      "type": "integer"
     },
-    "customized_files": {
+    "conflict_decided_count": {
+      "description": "Conflicts with a saved decision for head_sha.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "customized_file_count": {
       "description": "Files where the Draft differs from the last accepted package; null until the Draft is integrated.",
       "minimum": 0,
       "type": [
@@ -10382,7 +10464,7 @@ Output schema:
       ]
     },
     "history_recovery": {
-      "description": "Present only while status is action_required and reason is history_rewritten.",
+      "description": "Present only with include=history_recovery on getDraft.",
       "anyOf": [
         {
           "description": "The approval inputs for a default-branch history rewrite.",
@@ -10522,7 +10604,7 @@ Output schema:
     "status": {
       "enum": [
         "idle",
-        "working",
+        "running",
         "action_required",
         "ready",
         "merged"
@@ -10574,16 +10656,31 @@ Output schema:
         }
       ]
     },
-    "version": {
-      "description": "Null until the Draft has a generated change, and on a merged Draft.",
-      "anyOf": [
-        {
-          "description": "How version_next relates to the assessed change.",
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
+    "version_previous": {
+      "description": "Latest release version that version_next is compared with.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_bump_required": {
+      "enum": [
+        "major",
+        "minor",
+        "patch",
+        null
+      ],
+      "description": "Minimum assessed version bump.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_correct": {
+      "description": "Whether version_next satisfies the assessed change.",
+      "type": [
+        "boolean",
+        "null"
       ]
     },
     "errors": {
@@ -10617,9 +10714,18 @@ Output schema:
     },
     "head_sha": {
       "description": "Draft commit that compatibility, version, checks, and conflicts describe.",
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "description": "A full Git commit SHA in lowercase hexadecimal.",
+          "examples": [
+            "0123456789abcdef0123456789abcdef01234567"
+          ],
+          "pattern": "^[a-f0-9]{40}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "pull_request": {
@@ -10673,18 +10779,17 @@ Output schema:
       "format": "date-time",
       "type": "string"
     },
-    "conflicts": {
-      "description": "Conflict counts for the current merge stage; null when the Draft has no conflicts.",
-      "anyOf": [
-        {
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ]
+    "conflict_count": {
+      "description": "Conflicts in the current merge stage; 0 when the Draft has none.",
+      "minimum": 0,
+      "type": "integer"
     },
-    "customized_files": {
+    "conflict_decided_count": {
+      "description": "Conflicts with a saved decision for head_sha.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "customized_file_count": {
       "description": "Files where the Draft differs from the last accepted package; null until the Draft is integrated.",
       "minimum": 0,
       "type": [
@@ -10693,7 +10798,7 @@ Output schema:
       ]
     },
     "history_recovery": {
-      "description": "Present only while status is action_required and reason is history_rewritten.",
+      "description": "Present only with include=history_recovery on getDraft.",
       "anyOf": [
         {
           "description": "The approval inputs for a default-branch history rewrite.",
@@ -10731,9 +10836,9 @@ Resolve Draft conflicts
 
 Safety: **write** · Authentication: **required**
 
-Resolves conflicts on the Draft's head_sha: keep yours or generated, or supply final content as text or, for binary files, base64. Choosing generated for a customized path replaces it with the generated file, or deletes a Draft-only file.
+Resolves conflicts on the Draft's head_sha: keep yours or generated, or supply final content as text or, with encoding base64, as binary bytes. Choosing generated for a customized path replaces it with the generated file, or deletes a Draft-only file.
 
-Conflict decisions are saved together and can be replaced until applied. Choosing generated for customized paths commits those changes together on the Draft branch. Returns the Draft. When every conflict has a decision, `conflicts.decided` equals `conflicts.total` and Typeship continues the Draft and runs checks. Paths that already match the Draft change nothing.
+Conflict decisions are saved together and can be replaced until applied. Choosing generated for customized paths commits those changes together on the Draft branch. Returns the Draft. When every conflict has a decision, `conflict_decided_count` equals `conflict_count` and Typeship continues the Draft and runs checks. Paths that already match the Draft change nothing.
 
 Input schema:
 
@@ -10750,11 +10855,11 @@ Input schema:
       "type": "string"
     },
     "expected_head_sha": {
-      "description": "The Draft's head_sha. A newer Draft commit returns 409 resource_changed without saving.",
+      "description": "A full Git commit SHA. Uppercase letters are accepted and compared as lowercase.",
       "examples": [
         "0123456789abcdef0123456789abcdef01234567"
       ],
-      "pattern": "^[0-9a-fA-F]{40}$",
+      "pattern": "^[A-Fa-f0-9]{40}$",
       "type": "string",
       "example": "0123456789abcdef0123456789abcdef01234567"
     },
@@ -10788,7 +10893,7 @@ Input schema:
             "type": "object"
           },
           {
-            "description": "Replace the file with final text.",
+            "description": "Replace the file with final content.",
             "properties": {
               "path": {
                 "minLength": 1,
@@ -10799,7 +10904,16 @@ Input schema:
                 "type": "string"
               },
               "content": {
-                "description": "Final file text, stored as UTF-8. An empty string creates an empty file.",
+                "description": "Final file content, encoded as encoding says. An empty string creates an empty file.",
+                "type": "string"
+              },
+              "encoding": {
+                "enum": [
+                  "utf8",
+                  "base64"
+                ],
+                "description": "utf8: content is text, stored as UTF-8. base64: content is canonical base64 of the exact bytes, for binary files.",
+                "default": "utf8",
                 "type": "string"
               },
               "mode": {
@@ -10816,40 +10930,6 @@ Input schema:
               "path",
               "keep",
               "content",
-              "mode"
-            ],
-            "additionalProperties": false,
-            "type": "object"
-          },
-          {
-            "description": "Replace the file with final binary bytes.",
-            "properties": {
-              "path": {
-                "minLength": 1,
-                "type": "string"
-              },
-              "keep": {
-                "const": "content",
-                "type": "string"
-              },
-              "content_base64": {
-                "description": "Final file bytes as canonical base64, for binary files.",
-                "type": "string"
-              },
-              "mode": {
-                "enum": [
-                  "100644",
-                  "100755",
-                  "120000"
-                ],
-                "description": "Git file mode. 100755 is executable; 120000 is a symbolic link whose content is its target.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "path",
-              "keep",
-              "content_base64",
               "mode"
             ],
             "additionalProperties": false,
@@ -10966,7 +11046,7 @@ Output schema:
     "status": {
       "enum": [
         "idle",
-        "working",
+        "running",
         "action_required",
         "ready",
         "merged"
@@ -11018,16 +11098,31 @@ Output schema:
         }
       ]
     },
-    "version": {
-      "description": "Null until the Draft has a generated change, and on a merged Draft.",
-      "anyOf": [
-        {
-          "description": "How version_next relates to the assessed change.",
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
+    "version_previous": {
+      "description": "Latest release version that version_next is compared with.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_bump_required": {
+      "enum": [
+        "major",
+        "minor",
+        "patch",
+        null
+      ],
+      "description": "Minimum assessed version bump.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_correct": {
+      "description": "Whether version_next satisfies the assessed change.",
+      "type": [
+        "boolean",
+        "null"
       ]
     },
     "errors": {
@@ -11061,9 +11156,18 @@ Output schema:
     },
     "head_sha": {
       "description": "Draft commit that compatibility, version, checks, and conflicts describe.",
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "description": "A full Git commit SHA in lowercase hexadecimal.",
+          "examples": [
+            "0123456789abcdef0123456789abcdef01234567"
+          ],
+          "pattern": "^[a-f0-9]{40}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "pull_request": {
@@ -11117,18 +11221,17 @@ Output schema:
       "format": "date-time",
       "type": "string"
     },
-    "conflicts": {
-      "description": "Conflict counts for the current merge stage; null when the Draft has no conflicts.",
-      "anyOf": [
-        {
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ]
+    "conflict_count": {
+      "description": "Conflicts in the current merge stage; 0 when the Draft has none.",
+      "minimum": 0,
+      "type": "integer"
     },
-    "customized_files": {
+    "conflict_decided_count": {
+      "description": "Conflicts with a saved decision for head_sha.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "customized_file_count": {
       "description": "Files where the Draft differs from the last accepted package; null until the Draft is integrated.",
       "minimum": 0,
       "type": [
@@ -11137,7 +11240,7 @@ Output schema:
       ]
     },
     "history_recovery": {
-      "description": "Present only while status is action_required and reason is history_rewritten.",
+      "description": "Present only with include=history_recovery on getDraft.",
       "anyOf": [
         {
           "description": "The approval inputs for a default-branch history rewrite.",
@@ -11175,7 +11278,7 @@ Recover a Draft's history
 
 Safety: **write** · Authentication: **required**
 
-When the Draft has status `action_required` and reason `history_rewritten`, review affected files with `listDraftFiles` and `filter=history`, then approve with the Draft's `history_recovery` revisions. Approval saves the recovery without changing Git and returns the Draft; the next generation rebuilds it from the rewritten default branch. The previous Draft branch stays available, and overlapping code comes back as conflicts to resolve. A rewritten Draft branch alone needs no approval.
+When the Draft has status `action_required` and reason `history_rewritten`, review affected files with `listDraftFiles` and `filter=history`, then approve with the revisions in the Draft's `history_recovery`, which `getDraft` returns with `include=history_recovery`. Approval saves the recovery without changing Git and returns the Draft; the next generation rebuilds it from the rewritten default branch. The previous Draft branch stays available, and overlapping code comes back as conflicts to resolve. A rewritten Draft branch alone needs no approval.
 
 Input schema:
 
@@ -11192,17 +11295,28 @@ Input schema:
       "type": "string"
     },
     "expected_default_sha": {
-      "description": "The Draft's history_recovery.default_sha.",
-      "pattern": "^[a-fA-F0-9]{40}$",
+      "description": "A full Git commit SHA. Uppercase letters are accepted and compared as lowercase.",
+      "examples": [
+        "0123456789abcdef0123456789abcdef01234567"
+      ],
+      "pattern": "^[A-Fa-f0-9]{40}$",
       "type": "string",
       "example": "89abcdef0123456789abcdef0123456789abcdef"
     },
     "expected_head_sha": {
       "description": "The Draft's history_recovery.head_sha; null when the Draft branch is absent.",
-      "pattern": "^[a-fA-F0-9]{40}$",
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "description": "A full Git commit SHA. Uppercase letters are accepted and compared as lowercase.",
+          "examples": [
+            "0123456789abcdef0123456789abcdef01234567"
+          ],
+          "pattern": "^[A-Fa-f0-9]{40}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ],
       "example": "0123456789abcdef0123456789abcdef01234567"
     },
@@ -11274,7 +11388,7 @@ Output schema:
     "status": {
       "enum": [
         "idle",
-        "working",
+        "running",
         "action_required",
         "ready",
         "merged"
@@ -11326,16 +11440,31 @@ Output schema:
         }
       ]
     },
-    "version": {
-      "description": "Null until the Draft has a generated change, and on a merged Draft.",
-      "anyOf": [
-        {
-          "description": "How version_next relates to the assessed change.",
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
+    "version_previous": {
+      "description": "Latest release version that version_next is compared with.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_bump_required": {
+      "enum": [
+        "major",
+        "minor",
+        "patch",
+        null
+      ],
+      "description": "Minimum assessed version bump.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_correct": {
+      "description": "Whether version_next satisfies the assessed change.",
+      "type": [
+        "boolean",
+        "null"
       ]
     },
     "errors": {
@@ -11369,9 +11498,18 @@ Output schema:
     },
     "head_sha": {
       "description": "Draft commit that compatibility, version, checks, and conflicts describe.",
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "description": "A full Git commit SHA in lowercase hexadecimal.",
+          "examples": [
+            "0123456789abcdef0123456789abcdef01234567"
+          ],
+          "pattern": "^[a-f0-9]{40}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "pull_request": {
@@ -11425,18 +11563,17 @@ Output schema:
       "format": "date-time",
       "type": "string"
     },
-    "conflicts": {
-      "description": "Conflict counts for the current merge stage; null when the Draft has no conflicts.",
-      "anyOf": [
-        {
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ]
+    "conflict_count": {
+      "description": "Conflicts in the current merge stage; 0 when the Draft has none.",
+      "minimum": 0,
+      "type": "integer"
     },
-    "customized_files": {
+    "conflict_decided_count": {
+      "description": "Conflicts with a saved decision for head_sha.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "customized_file_count": {
       "description": "Files where the Draft differs from the last accepted package; null until the Draft is integrated.",
       "minimum": 0,
       "type": [
@@ -11445,7 +11582,7 @@ Output schema:
       ]
     },
     "history_recovery": {
-      "description": "Present only while status is action_required and reason is history_rewritten.",
+      "description": "Present only with include=history_recovery on getDraft.",
       "anyOf": [
         {
           "description": "The approval inputs for a default-branch history rewrite.",
@@ -11487,7 +11624,7 @@ Safety: **read** · Authentication: **required**
 
 Lists the Draft's files that differ from the last merged package or need a conflict decision, ordered by path, without file content. Each conflict names its kind, the saved decision, and the sides you can read with getFile. With `filter=history`, lists files affected by a default-branch history rewrite; the list is empty when none is pending.
 
-Returns `409 resource_changed` while Typeship is carrying the Draft's latest commit forward (status working), or when the Draft changes between pages.
+Returns `409 resource_changed` while Typeship is carrying the Draft's latest commit forward (status running), or when the Draft changes between pages.
 
 Input schema:
 
@@ -11573,17 +11710,21 @@ Output schema:
             "type": "string"
           },
           "customization": {
-            "enum": [
-              "added",
-              "edited",
-              "deleted",
-              "mode_changed",
-              null
-            ],
             "description": "How the Draft differs from the last merged package at this path; null when it does not.",
-            "type": [
-              "string",
-              "null"
+            "anyOf": [
+              {
+                "enum": [
+                  "added",
+                  "edited",
+                  "deleted",
+                  "mode_changed"
+                ],
+                "description": "How a file differs from the version it is compared with. mode_changed means only its Git file mode changed.",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "conflict": {
@@ -11639,17 +11780,21 @@ Output schema:
               {
                 "properties": {
                   "change": {
-                    "enum": [
-                      "added",
-                      "edited",
-                      "deleted",
-                      "mode_changed",
-                      null
-                    ],
                     "description": "How the rewritten default branch differs from the last merged package; null when only the Draft differs.",
-                    "type": [
-                      "string",
-                      "null"
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "added",
+                          "edited",
+                          "deleted",
+                          "mode_changed"
+                        ],
+                        "description": "How a file differs from the version it is compared with. mode_changed means only its Git file mode changed.",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "draft_differs": {
@@ -11915,8 +12060,11 @@ Output schema:
             ]
           },
           "commit_sha": {
-            "description": "Git commit containing the accepted package. Compare it with the Delivery repository history or checked-out commit.",
-            "pattern": "^[0-9a-fA-F]{40}$",
+            "description": "A full Git commit SHA in lowercase hexadecimal.",
+            "examples": [
+              "0123456789abcdef0123456789abcdef01234567"
+            ],
+            "pattern": "^[a-f0-9]{40}$",
             "type": "string"
           },
           "checks": {
@@ -11936,17 +12084,23 @@ Output schema:
                 },
                 "status": {
                   "enum": [
-                    "pending",
+                    "queued",
                     "passed",
                     "failed",
                     "not_assessed"
                   ],
+                  "description": "queued: the check has not reported for commit_sha yet.",
                   "type": "string"
                 },
                 "reason": {
                   "type": "string"
                 },
                 "commit_sha": {
+                  "description": "A full Git commit SHA in lowercase hexadecimal.",
+                  "examples": [
+                    "0123456789abcdef0123456789abcdef01234567"
+                  ],
+                  "pattern": "^[a-f0-9]{40}$",
                   "type": "string"
                 },
                 "url": {
@@ -11973,9 +12127,10 @@ Output schema:
               "properties": {
                 "source": {
                   "enum": [
-                    "source_pr",
-                    "draft_pr"
+                    "source_pull_request",
+                    "draft_pull_request"
                   ],
+                  "description": "Where the approval was given: the pull request that changed the Spec source, or the Draft pull requ…",
                   "type": "string"
                 },
                 "reason": {
@@ -11985,6 +12140,11 @@ Output schema:
                   "type": "string"
                 },
                 "approved_sha": {
+                  "description": "A full Git commit SHA in lowercase hexadecimal.",
+                  "examples": [
+                    "0123456789abcdef0123456789abcdef01234567"
+                  ],
+                  "pattern": "^[a-f0-9]{40}$",
                   "type": "string"
                 },
                 "approved_at": {
@@ -11997,7 +12157,7 @@ Output schema:
             "type": "array"
           },
           "import_provenance": {
-            "description": "For an adopted Release, compare the tag and registry URL with the published package and its artifact digest. Null for a Release created by Typeship.",
+            "description": "For an adopted Release, compare the tag and registry URL with the published package and its artifac…",
             "properties": {
               "tag": {
                 "description": "Git tag to compare with the repository release, if available.",
@@ -12036,9 +12196,9 @@ Output schema:
             ]
           },
           "publications": {
-            "description": "One entry per destination Typeship has attempted to publish. Empty when publishing is off for the Target's repository Delivery.",
+            "description": "One entry per destination Typeship has attempted to publish.",
             "items": {
-              "description": "One destination's publishing progress for its Release. It has no ID; read it on the Release.",
+              "description": "One destination's publishing progress for its Release.",
               "properties": {
                 "type": {
                   "enum": [
@@ -12048,7 +12208,7 @@ Output schema:
                     "go",
                     "mcp"
                   ],
-                  "description": "Where the release is published. github is the repository's GitHub Release; the others are package registries.",
+                  "description": "Where the release is published.",
                   "type": "string"
                 },
                 "status": {
@@ -12058,7 +12218,7 @@ Output schema:
                     "completed",
                     "failed"
                   ],
-                  "description": "queued: the repository workflow has not started this destination; get the Publication or its Release again. running: the workflow is publishing; get it again. completed: the package is published at registry_url. failed: read errors, correct the cause, then retry the Release. Lifecycle events are publication.running, publication.completed, and publication.failed.",
+                  "description": "queued: the repository workflow has not started this destination; get the Publication or its Releas…",
                   "type": "string"
                 },
                 "attempt": {
@@ -12086,7 +12246,7 @@ Output schema:
                   ]
                 },
                 "errors": {
-                  "description": "Recorded failures. Empty when this resource has no recorded failure.",
+                  "description": "Recorded failures.",
                   "type": "array"
                 },
                 "started_at": {
@@ -12130,7 +12290,7 @@ Output schema:
           },
           "updated_at": {
             "format": "date-time",
-            "description": "When a Publication of this release last changed. The version, commit, and checks never change after the release is created.",
+            "description": "When a Publication of this release last changed.",
             "type": "string"
           },
           "request_id": {
@@ -12156,7 +12316,7 @@ Output schema:
     },
     "truncated": {
       "type": "object",
-      "description": "Present when the page was cut to fit the result size cap: how many items were omitted and how to get them",
+      "description": "Present when the page was cut to fit the result size cap: how many items were omitted and how to ge…",
       "additionalProperties": true
     }
   }
@@ -12316,8 +12476,11 @@ Output schema:
       ]
     },
     "commit_sha": {
-      "description": "Git commit containing the accepted package. Compare it with the Delivery repository history or checked-out commit.",
-      "pattern": "^[0-9a-fA-F]{40}$",
+      "description": "A full Git commit SHA in lowercase hexadecimal.",
+      "examples": [
+        "0123456789abcdef0123456789abcdef01234567"
+      ],
+      "pattern": "^[a-f0-9]{40}$",
       "type": "string"
     },
     "checks": {
@@ -12337,17 +12500,23 @@ Output schema:
           },
           "status": {
             "enum": [
-              "pending",
+              "queued",
               "passed",
               "failed",
               "not_assessed"
             ],
+            "description": "queued: the check has not reported for commit_sha yet. passed and failed: its result. not_assessed: it cannot run until the Draft is generated.",
             "type": "string"
           },
           "reason": {
             "type": "string"
           },
           "commit_sha": {
+            "description": "A full Git commit SHA in lowercase hexadecimal.",
+            "examples": [
+              "0123456789abcdef0123456789abcdef01234567"
+            ],
+            "pattern": "^[a-f0-9]{40}$",
             "type": "string"
           },
           "url": {
@@ -12374,9 +12543,10 @@ Output schema:
         "properties": {
           "source": {
             "enum": [
-              "source_pr",
-              "draft_pr"
+              "source_pull_request",
+              "draft_pull_request"
             ],
+            "description": "Where the approval was given: the pull request that changed the Spec source, or the Draft pull request.",
             "type": "string"
           },
           "reason": {
@@ -12386,6 +12556,11 @@ Output schema:
             "type": "string"
           },
           "approved_sha": {
+            "description": "A full Git commit SHA in lowercase hexadecimal.",
+            "examples": [
+              "0123456789abcdef0123456789abcdef01234567"
+            ],
+            "pattern": "^[a-f0-9]{40}$",
             "type": "string"
           },
           "approved_at": {
@@ -12714,8 +12889,11 @@ Output schema:
       ]
     },
     "commit_sha": {
-      "description": "Git commit containing the accepted package. Compare it with the Delivery repository history or checked-out commit.",
-      "pattern": "^[0-9a-fA-F]{40}$",
+      "description": "A full Git commit SHA in lowercase hexadecimal.",
+      "examples": [
+        "0123456789abcdef0123456789abcdef01234567"
+      ],
+      "pattern": "^[a-f0-9]{40}$",
       "type": "string"
     },
     "checks": {
@@ -12735,17 +12913,23 @@ Output schema:
           },
           "status": {
             "enum": [
-              "pending",
+              "queued",
               "passed",
               "failed",
               "not_assessed"
             ],
+            "description": "queued: the check has not reported for commit_sha yet. passed and failed: its result. not_assessed: it cannot run until the Draft is generated.",
             "type": "string"
           },
           "reason": {
             "type": "string"
           },
           "commit_sha": {
+            "description": "A full Git commit SHA in lowercase hexadecimal.",
+            "examples": [
+              "0123456789abcdef0123456789abcdef01234567"
+            ],
+            "pattern": "^[a-f0-9]{40}$",
             "type": "string"
           },
           "url": {
@@ -12772,9 +12956,10 @@ Output schema:
         "properties": {
           "source": {
             "enum": [
-              "source_pr",
-              "draft_pr"
+              "source_pull_request",
+              "draft_pull_request"
             ],
+            "description": "Where the approval was given: the pull request that changed the Spec source, or the Draft pull request.",
             "type": "string"
           },
           "reason": {
@@ -12784,6 +12969,11 @@ Output schema:
             "type": "string"
           },
           "approved_sha": {
+            "description": "A full Git commit SHA in lowercase hexadecimal.",
+            "examples": [
+              "0123456789abcdef0123456789abcdef01234567"
+            ],
+            "pattern": "^[a-f0-9]{40}$",
             "type": "string"
           },
           "approved_at": {
@@ -13176,7 +13366,7 @@ Input schema:
       }
     },
     "target": {
-      "description": "One-shot generator descriptor; no persisted Target is created.",
+      "description": "One-shot Target descriptor; no persisted Target is created.",
       "properties": {
         "type": {
           "enum": [
@@ -14114,15 +14304,18 @@ Output schema:
     },
     "coverage": {
       "properties": {
-        "generated": {
+        "generated_count": {
+          "description": "Operations in the package.",
           "minimum": 0,
           "type": "integer"
         },
-        "omitted": {
+        "omitted_count": {
+          "description": "Operations left out of the package.",
           "minimum": 0,
           "type": "integer"
         },
-        "total": {
+        "total_count": {
+          "description": "Operations in the Spec.",
           "minimum": 0,
           "type": "integer"
         },
