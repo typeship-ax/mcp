@@ -16,9 +16,9 @@ export function resolveDocsPageUrl(base: string | null, pathOrFile: string): str
   }
 }
 
-/** Resolve conventional docs files while honoring an explicitly configured
- * llms.txt location. Guide links may live on either the docs-site origin or
- * the index origin; no other origin is accepted. */
+/** Resolve docs pages while honoring an explicitly configured llms.txt
+ * location. Guide links may live on either the docs-site origin or the index
+ * origin; no other origin is accepted. */
 export function resolveDocsContentUrl(
   base: string | null,
   indexUrl: string | null,
@@ -26,9 +26,6 @@ export function resolveDocsContentUrl(
 ): string | null {
   const exactIndex = safeHttpUrl(indexUrl);
   if (pathOrFile === "llms.txt" && exactIndex) return exactIndex;
-  if (pathOrFile === "llms-full.txt" && exactIndex) {
-    try { return new URL("llms-full.txt", exactIndex).toString(); } catch { return null; }
-  }
   const primary = resolveDocsPageUrl(base, pathOrFile);
   if (primary) return primary;
   if (!exactIndex) return null;
@@ -156,7 +153,7 @@ export function searchGuidePages(
     lines.push(line);
   }
   flush();
-  // An index is useful without llms-full.txt, and may include additional pages.
+  // Index entries whose pages were not read still match on their descriptions.
   const described = new Set(candidates.map(({ match }) => match.url.replace(/\.md(?=[?#]|$)/, "")));
   for (const page of pages) {
     if (!described.has(page.url.replace(/\.md(?=[?#]|$)/, ""))) add(page.title, null, page.url, [page.description || page.title]);
@@ -170,12 +167,54 @@ export function searchGuidePages(
   return [...distinct.values()];
 }
 
+/** Most pages one search reads, best index matches first, then index order. */
+export const GUIDE_PAGES_READ = 100;
+const GUIDE_FETCH_CONCURRENCY = 8;
+/** One search stops starting page reads after this and searches what arrived. */
+const GUIDE_READ_DEADLINE_MS = 12_000;
+
+/** One fetched page as a section of the corpus searchGuidePages parses: its
+ * frontmatter and anything above its title are dropped, and the title links
+ * the index URL. HTML (a site without markdown pages) contributes nothing. */
+function guidePageProse(title: string, url: string, text: string | null): string {
+  text = text?.replace(/^\uFEFF/, "") ?? null;
+  if (!text || text.trimStart().startsWith("<")) return "";
+  const lines = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").split("\n");
+  // The title is the first heading before any code fence.
+  const first = lines.findIndex((line) => /^#\s|^\s*(?:`{3,}|~{3,})/.test(line));
+  const body = first >= 0 && lines[first]!.startsWith("#") ? lines.slice(first + 1) : lines;
+  return `# [${title}](${url})\n${body.join("\n")}\n`;
+}
+
+/** Search the markdown pages an llms.txt index links. Entries whose title or
+ * description match are read first; a site with more than GUIDE_PAGES_READ
+ * pages has its remaining entries matched on their description alone. */
 export async function searchConnectedGuides(
   base: string | null, indexUrl: string | null, fetchText: (path: string) => Promise<string | null>, query: string,
 ): Promise<{ guides: GuideMatch[]; status: "not_configured" | "unavailable" | "ok" }> {
   if (!base && !indexUrl) return { guides: [], status: "not_configured" };
-  const [index, prose] = await Promise.all([fetchText("llms.txt"), fetchText("llms-full.txt")]);
-  return { guides: searchGuidePages(prose, index, base, indexUrl, query), status: index === null && prose === null ? "unavailable" : "ok" };
+  const index = await fetchText("llms.txt");
+  if (index === null) return { guides: [], status: "unavailable" };
+  if (docsTerms(query).length === 0) return { guides: [], status: "ok" };
+  const key = (url: string) => url.replace(/\.md(?=[?#]|$)/, "");
+  const ranked = searchGuidePages(null, index, base, indexUrl, query);
+  const first = new Set(ranked.map((page) => key(page.url)));
+  const pages = [...ranked, ...docsIndexPages(index, base, indexUrl).filter((page) => !first.has(key(page.url)))].slice(0, GUIDE_PAGES_READ);
+  const texts: (string | null)[] = pages.map(() => null);
+  let next = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => { timer = setTimeout(() => { next = pages.length; resolve(); }, GUIDE_READ_DEADLINE_MS); });
+  const workers = Promise.all(Array.from({ length: Math.min(GUIDE_FETCH_CONCURRENCY, pages.length) }, async () => {
+    while (next < pages.length) {
+      const i = next++;
+      const text = await fetchText(pages[i]!.url);
+      texts[i] = text;
+    }
+  }));
+  await Promise.race([workers, deadline]);
+  clearTimeout(timer);
+  const prose = pages.map((page, i) => guidePageProse(page.title, page.url, texts[i] ?? null)).join("");
+  return { guides: searchGuidePages(prose, index, base, indexUrl, query), status: "ok" };
 }
 
 export function docsReadTarget(index: string | null, base: string | null, indexUrl: string | null, page: string): string {
