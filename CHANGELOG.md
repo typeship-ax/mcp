@@ -4,8 +4,7 @@
 
 
 
-
-## 0.24.0 (2026-12-07) (32 breaking)
+## 0.24.0 (2026-12-08) (40 breaking)
 
 ### Added
 - `specRevisions.files.list()`: GET `/spec-revisions/{spec_revision_id}/files`
@@ -21,35 +20,57 @@
 - `projects.create()`
   - **breaking** `body-field-type-changed`: request body.targets\[\].config.cli.update\_notice removed \(was boolean\)
   - `body-field-type-changed`: request body.targets\[\].config.cli.unit\_tests added: boolean \(optional\)
+  - **breaking** `body-field-type-changed`: request body.targets\[\].config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `body-field-type-changed`: request body.targets\[\].config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolver
+  - **breaking** `body-field-type-changed`: request body.targets\[\].config.retries.operations type changed: Record&lt;string, RetryTuning&gt; -&gt; \{ \[key: string\]: RetryTuning \}
   - `body-field-type-changed`: request body.targets\[\].config.retries.idempotency\_header added: string \(optional\)
   - `body-field-type-changed`: request body.targets\[\].config.naming added: NamingConfig \(optional\)
   - **breaking** `body-field-type-changed`: request body.targets\[\].type enum value removed: "go\_cli"
   - **breaking** `body-field-type-changed`: request body.config.auth.credential\_variables.\* type changed: \{ username: string; password: string; \} -&gt; BasicCredentialVariables
+  - **breaking** `body-field-type-changed`: request body.config.auth.identity\_verification type changed: \{ /\*\* resource.method of a safe identity read with no req... -&gt; \{ /\*\* resource.method of a safe identity read with no req...
+  - `body-field-type-changed`: request body.config.auth.identity\_verification intersection removed: \{ subject\_field: string; \} \| \{ account\_field: string; \} \|...
+  - **breaking** `body-field-type-changed`: request body.config.auth.identity\_verification intersection added: \{ subjectField: string; \} \| \{ accountField: string; \} \| \{...
   - **breaking** `body-field-type-changed`: request body.config.cli.update\_notice removed \(was boolean\)
+  - **breaking** `body-field-type-changed`: request body.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `body-field-type-changed`: request body.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolver
+  - **breaking** `body-field-type-changed`: request body.config.retries.operations type changed: Record&lt;string, RetryTuning&gt; -&gt; \{ \[key: string\]: RetryTuning \}
   - `body-field-type-changed`: request body.config.retries.idempotency\_header added: string \(optional\)
   - `body-field-type-changed`: request body.config.naming added: NamingConfig \(optional\)
   - **breaking** `return-type-changed`: response.config.auth.credential\_variables.\* type changed: \{ username: string; password: string; \} -&gt; BasicCredentialVariablesResponse
+  - **breaking** `return-type-changed`: response.config.auth.identity\_verification type changed: \{ /\*\* resource.method of a safe identity read with no req... -&gt; \{ /\*\* resource.method of a safe identity read with no req...
+  - **breaking** `return-type-changed`: response.config.auth.identity\_verification intersection removed: \{ subject\_field: string; \} \| \{ account\_field: string; \} \|...
+  - `return-type-changed`: response.config.auth.identity\_verification intersection added: \{ subjectField: string; \} \| \{ accountField: string; \} \| \{...
   - **breaking** `return-type-changed`: response.config.cli.update\_notice removed \(was boolean\)
+  - **breaking** `return-type-changed`: response.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `return-type-changed`: response.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolverResponse
+  - **breaking** `return-type-changed`: response.config.retries.operations type changed: Record&lt;string, RetryTuningResponse&gt; -&gt; \{ \[key: string\]: RetryTuningResponse \}
   - `return-type-changed`: response.config.retries.idempotency\_header added: string \(optional\)
   - `return-type-changed`: response.config.naming added: NamingConfigResponse \(optional\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 402.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 409.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - **breaking** `error-added`: 413: PayloadTooLargeError
   - `error-schema-changed`: error 422.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `projects.list()`
   - **breaking** `return-type-changed`: response.data\[\].config.auth.credential\_variables.\* type changed: \{ username: string; password: string; \} -&gt; BasicCredentialVariablesResponse
+  - **breaking** `return-type-changed`: response.data\[\].config.auth.identity\_verification type changed: \{ /\*\* resource.method of a safe identity read with no req... -&gt; \{ /\*\* resource.method of a safe identity read with no req...
+  - **breaking** `return-type-changed`: response.data\[\].config.auth.identity\_verification intersection removed: \{ subject\_field: string; \} \| \{ account\_field: string; \} \|...
+  - `return-type-changed`: response.data\[\].config.auth.identity\_verification intersection added: \{ subjectField: string; \} \| \{ accountField: string; \} \| \{...
   - **breaking** `return-type-changed`: response.data\[\].config.cli.update\_notice removed \(was boolean\)
+  - **breaking** `return-type-changed`: response.data\[\].config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `return-type-changed`: response.data\[\].config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolverResponse
+  - **breaking** `return-type-changed`: response.data\[\].config.retries.operations type changed: Record&lt;string, RetryTuningResponse&gt; -&gt; \{ \[key: string\]: RetryTuningResponse \}
   - `return-type-changed`: response.data\[\].config.retries.idempotency\_header added: string \(optional\)
   - `return-type-changed`: response.data\[\].config.naming added: NamingConfigResponse \(optional\)
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -57,10 +78,17 @@
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `projects.get()`
   - **breaking** `return-type-changed`: response.config.auth.credential\_variables.\* type changed: \{ username: string; password: string; \} -&gt; BasicCredentialVariablesResponse
+  - **breaking** `return-type-changed`: response.config.auth.identity\_verification type changed: \{ /\*\* resource.method of a safe identity read with no req... -&gt; \{ /\*\* resource.method of a safe identity read with no req...
+  - **breaking** `return-type-changed`: response.config.auth.identity\_verification intersection removed: \{ subject\_field: string; \} \| \{ account\_field: string; \} \|...
+  - `return-type-changed`: response.config.auth.identity\_verification intersection added: \{ subjectField: string; \} \| \{ accountField: string; \} \| \{...
   - **breaking** `return-type-changed`: response.config.cli.update\_notice removed \(was boolean\)
+  - **breaking** `return-type-changed`: response.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `return-type-changed`: response.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolverResponse
+  - **breaking** `return-type-changed`: response.config.retries.operations type changed: Record&lt;string, RetryTuningResponse&gt; -&gt; \{ \[key: string\]: RetryTuningResponse \}
   - `return-type-changed`: response.config.retries.idempotency\_header added: string \(optional\)
   - `return-type-changed`: response.config.naming added: NamingConfigResponse \(optional\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 404.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -68,15 +96,27 @@
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `projects.update()`
   - **breaking** `body-field-type-changed`: request body.config.auth.credential\_variables.\* type changed: \{ username: string; password: string; \} -&gt; BasicCredentialVariables
+  - **breaking** `body-field-type-changed`: request body.config.auth.identity\_verification type changed: \{ /\*\* resource.method of a safe identity read with no req... -&gt; \{ /\*\* resource.method of a safe identity read with no req...
+  - `body-field-type-changed`: request body.config.auth.identity\_verification intersection removed: \{ subject\_field: string; \} \| \{ account\_field: string; \} \|...
+  - **breaking** `body-field-type-changed`: request body.config.auth.identity\_verification intersection added: \{ subjectField: string; \} \| \{ accountField: string; \} \| \{...
   - **breaking** `body-field-type-changed`: request body.config.cli.update\_notice removed \(was boolean\)
+  - **breaking** `body-field-type-changed`: request body.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `body-field-type-changed`: request body.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolver
+  - **breaking** `body-field-type-changed`: request body.config.retries.operations type changed: Record&lt;string, RetryTuning&gt; -&gt; \{ \[key: string\]: RetryTuning \}
   - `body-field-type-changed`: request body.config.retries.idempotency\_header added: string \(optional\)
   - `body-field-type-changed`: request body.config.naming added: NamingConfig \(optional\)
   - **breaking** `return-type-changed`: response.config.auth.credential\_variables.\* type changed: \{ username: string; password: string; \} -&gt; BasicCredentialVariablesResponse
+  - **breaking** `return-type-changed`: response.config.auth.identity\_verification type changed: \{ /\*\* resource.method of a safe identity read with no req... -&gt; \{ /\*\* resource.method of a safe identity read with no req...
+  - **breaking** `return-type-changed`: response.config.auth.identity\_verification intersection removed: \{ subject\_field: string; \} \| \{ account\_field: string; \} \|...
+  - `return-type-changed`: response.config.auth.identity\_verification intersection added: \{ subjectField: string; \} \| \{ accountField: string; \} \| \{...
   - **breaking** `return-type-changed`: response.config.cli.update\_notice removed \(was boolean\)
+  - **breaking** `return-type-changed`: response.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `return-type-changed`: response.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolverResponse
+  - **breaking** `return-type-changed`: response.config.retries.operations type changed: Record&lt;string, RetryTuningResponse&gt; -&gt; \{ \[key: string\]: RetryTuningResponse \}
   - `return-type-changed`: response.config.retries.idempotency\_header added: string \(optional\)
   - `return-type-changed`: response.config.naming added: NamingConfigResponse \(optional\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 402.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -104,8 +144,10 @@
   - `return-type-changed`: response.data\[\].coverage.generated\_count added: number \(required\)
   - `return-type-changed`: response.data\[\].coverage.omitted\_count added: number \(required\)
   - `return-type-changed`: response.data\[\].coverage.total\_count added: number \(required\)
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.data\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `return-type-changed`: response.data\[\].type enum value removed: "go\_cli"
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 402.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -118,12 +160,16 @@
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 502.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `specs.get()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 404.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `specs.update()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -131,11 +177,14 @@
   - `error-schema-changed`: error 404.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 409.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 412.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - **breaking** `error-added`: 413: PayloadTooLargeError
   - `error-schema-changed`: error 422.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - **breaking** `error-added`: 502: BadGatewayError
 - `specs.refresh()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -148,6 +197,7 @@
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 502.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `specRevisions.list()`
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.data\[\].diagnostic\_summary.status enum value removed: "blocked"
   - **breaking** `return-type-changed`: response.data\[\].diagnostic\_summary.status enum value added: "failed"
   - **breaking** `return-type-changed`: response.data\[\].source.repository.commit\_sha variant added: GitSha
@@ -159,6 +209,7 @@
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `specRevisions.get()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.diagnostic\_summary.status enum value removed: "blocked"
   - **breaking** `return-type-changed`: response.diagnostic\_summary.status enum value added: "failed"
   - **breaking** `return-type-changed`: response.source.repository.commit\_sha variant added: GitSha
@@ -174,16 +225,27 @@
   - **breaking** `body-field-type-changed`: request body.type enum value removed: "go\_cli"
   - **breaking** `body-field-type-changed`: request body.config.cli.update\_notice removed \(was boolean\)
   - `body-field-type-changed`: request body.config.cli.unit\_tests added: boolean \(optional\)
+  - **breaking** `body-field-type-changed`: request body.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `body-field-type-changed`: request body.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolver
+  - **breaking** `body-field-type-changed`: request body.config.retries.operations type changed: Record&lt;string, RetryTuning&gt; -&gt; \{ \[key: string\]: RetryTuning \}
   - `body-field-type-changed`: request body.config.retries.idempotency\_header added: string \(optional\)
   - `body-field-type-changed`: request body.config.naming added: NamingConfig \(optional\)
   - **breaking** `return-type-changed`: response.config.cli.update\_notice removed \(was boolean\)
   - `return-type-changed`: response.config.cli.unit\_tests added: boolean \(optional\)
+  - **breaking** `return-type-changed`: response.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `return-type-changed`: response.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolverResponse
+  - **breaking** `return-type-changed`: response.config.retries.operations type changed: Record&lt;string, RetryTuningResponse&gt; -&gt; \{ \[key: string\]: RetryTuningResponse \}
   - `return-type-changed`: response.config.retries.idempotency\_header added: string \(optional\)
   - `return-type-changed`: response.config.naming added: NamingConfigResponse \(optional\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].last\_event.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.dependency removed \(was TargetDependency \| null\)
   - `return-type-changed`: response.type enum value removed: "go\_cli"
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -197,11 +259,20 @@
 - `targets.list()`
   - **breaking** `return-type-changed`: response.data\[\].config.cli.update\_notice removed \(was boolean\)
   - `return-type-changed`: response.data\[\].config.cli.unit\_tests added: boolean \(optional\)
+  - **breaking** `return-type-changed`: response.data\[\].config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `return-type-changed`: response.data\[\].config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolverResponse
+  - **breaking** `return-type-changed`: response.data\[\].config.retries.operations type changed: Record&lt;string, RetryTuningResponse&gt; -&gt; \{ \[key: string\]: RetryTuningResponse \}
   - `return-type-changed`: response.data\[\].config.retries.idempotency\_header added: string \(optional\)
   - `return-type-changed`: response.data\[\].config.naming added: NamingConfigResponse \(optional\)
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].deliveries\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].deliveries\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].deliveries\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].deliveries\[\].last\_event.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].deliveries\[\].updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.data\[\].dependency removed \(was TargetDependency \| null\)
   - `return-type-changed`: response.data\[\].type enum value removed: "go\_cli"
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -211,11 +282,20 @@
 - `targets.get()`
   - **breaking** `return-type-changed`: response.config.cli.update\_notice removed \(was boolean\)
   - `return-type-changed`: response.config.cli.unit\_tests added: boolean \(optional\)
+  - **breaking** `return-type-changed`: response.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `return-type-changed`: response.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolverResponse
+  - **breaking** `return-type-changed`: response.config.retries.operations type changed: Record&lt;string, RetryTuningResponse&gt; -&gt; \{ \[key: string\]: RetryTuningResponse \}
   - `return-type-changed`: response.config.retries.idempotency\_header added: string \(optional\)
   - `return-type-changed`: response.config.naming added: NamingConfigResponse \(optional\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].last\_event.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.dependency removed \(was TargetDependency \| null\)
   - `return-type-changed`: response.type enum value removed: "go\_cli"
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 404.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -224,16 +304,27 @@
 - `targets.update()`
   - **breaking** `body-field-type-changed`: request body.config.cli.update\_notice removed \(was boolean\)
   - `body-field-type-changed`: request body.config.cli.unit\_tests added: boolean \(optional\)
+  - **breaking** `body-field-type-changed`: request body.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `body-field-type-changed`: request body.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolver
+  - **breaking** `body-field-type-changed`: request body.config.retries.operations type changed: Record&lt;string, RetryTuning&gt; -&gt; \{ \[key: string\]: RetryTuning \}
   - `body-field-type-changed`: request body.config.retries.idempotency\_header added: string \(optional\)
   - `body-field-type-changed`: request body.config.naming added: NamingConfig \(optional\)
   - **breaking** `return-type-changed`: response.config.cli.update\_notice removed \(was boolean\)
   - `return-type-changed`: response.config.cli.unit\_tests added: boolean \(optional\)
+  - **breaking** `return-type-changed`: response.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `return-type-changed`: response.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolverResponse
+  - **breaking** `return-type-changed`: response.config.retries.operations type changed: Record&lt;string, RetryTuningResponse&gt; -&gt; \{ \[key: string\]: RetryTuningResponse \}
   - `return-type-changed`: response.config.retries.idempotency\_header added: string \(optional\)
   - `return-type-changed`: response.config.naming added: NamingConfigResponse \(optional\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].last\_event.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.deliveries\[\].updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.dependency removed \(was TargetDependency \| null\)
   - `return-type-changed`: response.type enum value removed: "go\_cli"
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -256,14 +347,23 @@
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `targets.adopt()`
+  - **breaking** `return-type-changed`: response.approvals\[\].approved\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.approvals\[\].approved\_sha type changed: string -&gt; GitSha
   - `return-type-changed`: response.approvals\[\].source enum values removed: "draft\_pr", "source\_pr"
   - **breaking** `return-type-changed`: response.approvals\[\].source enum values added: "draft\_pull\_request", "source\_pull\_request"
   - **breaking** `return-type-changed`: response.checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.import\_provenance.imported\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - **breaking** `return-type-changed`: response.publications\[\].finished\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].started\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -273,6 +373,9 @@
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `deliveries.create()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.last\_event.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - **breaking** `error-added`: 402: PaymentRequiredError
@@ -284,6 +387,11 @@
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 502.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `deliveries.list()`
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].last\_event.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -291,12 +399,18 @@
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `deliveries.get()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.last\_event.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 404.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `deliveries.update()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.last\_event.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - **breaking** `error-added`: 402: PaymentRequiredError
@@ -327,8 +441,10 @@
   - `return-type-changed`: response.coverage.generated\_count added: number \(required\)
   - `return-type-changed`: response.coverage.omitted\_count added: number \(required\)
   - `return-type-changed`: response.coverage.total\_count added: number \(required\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `return-type-changed`: response.type enum value removed: "go\_cli"
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 404.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -341,8 +457,10 @@
   - `return-type-changed`: response.data\[\].coverage.generated\_count added: number \(required\)
   - `return-type-changed`: response.data\[\].coverage.omitted\_count added: number \(required\)
   - `return-type-changed`: response.data\[\].coverage.total\_count added: number \(required\)
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.data\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `return-type-changed`: response.data\[\].type enum value removed: "go\_cli"
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -354,9 +472,11 @@
   - `param-type-changed`: request parameter.status enum value added: "running"
   - `return-type-changed`: response.data\[\].changes.breaking\_count is now required
   - **breaking** `return-type-changed`: response.data\[\].checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.data\[\].checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.data\[\].checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.data\[\].checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.data\[\].conflicts removed \(was DraftConflicts \| null\)
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.data\[\].customized\_files removed \(was number \| null\)
   - `return-type-changed`: response.data\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - **breaking** `return-type-changed`: response.data\[\].head\_sha variant added: GitSha
@@ -367,6 +487,7 @@
   - **breaking** `return-type-changed`: response.data\[\].history\_recovery is now optional
   - `return-type-changed`: response.data\[\].status enum value removed: "working"
   - **breaking** `return-type-changed`: response.data\[\].status enum value added: "running"
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.data\[\].version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.data\[\].conflict\_count added: number \(required\)
   - `return-type-changed`: response.data\[\].conflict\_decided\_count added: number \(required\)
@@ -384,9 +505,11 @@
   - `param-added`: request parameter.include added: Array&lt;"changelog" \| "history\_recovery"&gt; \(optional\)
   - `return-type-changed`: response.changes.breaking\_count is now required
   - **breaking** `return-type-changed`: response.checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.conflicts removed \(was DraftConflicts \| null\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.customized\_files removed \(was number \| null\)
   - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - **breaking** `return-type-changed`: response.head\_sha variant added: GitSha
@@ -397,6 +520,7 @@
   - **breaking** `return-type-changed`: response.history\_recovery is now optional
   - `return-type-changed`: response.status enum value removed: "working"
   - **breaking** `return-type-changed`: response.status enum value added: "running"
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.conflict\_count added: number \(required\)
   - `return-type-changed`: response.conflict\_decided\_count added: number \(required\)
@@ -414,9 +538,11 @@
 - `drafts.update()`
   - `return-type-changed`: response.changes.breaking\_count is now required
   - **breaking** `return-type-changed`: response.checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.conflicts removed \(was DraftConflicts \| null\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.customized\_files removed \(was number \| null\)
   - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - **breaking** `return-type-changed`: response.head\_sha variant added: GitSha
@@ -427,6 +553,7 @@
   - **breaking** `return-type-changed`: response.history\_recovery is now optional
   - `return-type-changed`: response.status enum value removed: "working"
   - **breaking** `return-type-changed`: response.status enum value added: "running"
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.conflict\_count added: number \(required\)
   - `return-type-changed`: response.conflict\_decided\_count added: number \(required\)
@@ -456,9 +583,11 @@
   - **breaking** `body-field-type-changed`: request body.resolutions\[\] variant removed: \{ path: string; keep: "content"; /\*\* Final file text, sto...
   - `return-type-changed`: response.changes.breaking\_count is now required
   - **breaking** `return-type-changed`: response.checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.conflicts removed \(was DraftConflicts \| null\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.customized\_files removed \(was number \| null\)
   - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - **breaking** `return-type-changed`: response.head\_sha variant added: GitSha
@@ -469,6 +598,7 @@
   - **breaking** `return-type-changed`: response.history\_recovery is now optional
   - `return-type-changed`: response.status enum value removed: "working"
   - **breaking** `return-type-changed`: response.status enum value added: "running"
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.conflict\_count added: number \(required\)
   - `return-type-changed`: response.conflict\_decided\_count added: number \(required\)
@@ -490,9 +620,11 @@
   - `body-field-type-changed`: request body.expected\_head\_sha variant added: null
   - `return-type-changed`: response.changes.breaking\_count is now required
   - **breaking** `return-type-changed`: response.checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.conflicts removed \(was DraftConflicts \| null\)
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.customized\_files removed \(was number \| null\)
   - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - **breaking** `return-type-changed`: response.head\_sha variant added: GitSha
@@ -503,6 +635,7 @@
   - **breaking** `return-type-changed`: response.history\_recovery is now optional
   - `return-type-changed`: response.status enum value removed: "working"
   - **breaking** `return-type-changed`: response.status enum value added: "running"
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.conflict\_count added: number \(required\)
   - `return-type-changed`: response.conflict\_decided\_count added: number \(required\)
@@ -519,14 +652,23 @@
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `releases.list()`
+  - **breaking** `return-type-changed`: response.data\[\].approvals\[\].approved\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.data\[\].approvals\[\].approved\_sha type changed: string -&gt; GitSha
   - `return-type-changed`: response.data\[\].approvals\[\].source enum values removed: "draft\_pr", "source\_pr"
   - **breaking** `return-type-changed`: response.data\[\].approvals\[\].source enum values added: "draft\_pull\_request", "source\_pull\_request"
   - **breaking** `return-type-changed`: response.data\[\].checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.data\[\].checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.data\[\].checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.data\[\].checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.data\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].import\_provenance.imported\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.data\[\].publications\[\].created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.data\[\].publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - **breaking** `return-type-changed`: response.data\[\].publications\[\].finished\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.data\[\].publications\[\].started\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.data\[\].publications\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -534,28 +676,46 @@
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `releases.get()`
+  - **breaking** `return-type-changed`: response.approvals\[\].approved\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.approvals\[\].approved\_sha type changed: string -&gt; GitSha
   - `return-type-changed`: response.approvals\[\].source enum values removed: "draft\_pr", "source\_pr"
   - **breaking** `return-type-changed`: response.approvals\[\].source enum values added: "draft\_pull\_request", "source\_pull\_request"
   - **breaking** `return-type-changed`: response.checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.import\_provenance.imported\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - **breaking** `return-type-changed`: response.publications\[\].finished\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].started\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 404.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `releases.retry()`
+  - **breaking** `return-type-changed`: response.approvals\[\].approved\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.approvals\[\].approved\_sha type changed: string -&gt; GitSha
   - `return-type-changed`: response.approvals\[\].source enum values removed: "draft\_pr", "source\_pr"
   - **breaking** `return-type-changed`: response.approvals\[\].source enum values added: "draft\_pull\_request", "source\_pull\_request"
   - **breaking** `return-type-changed`: response.checks\[\].commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.checks\[\].observed\_at type changed: string \| null -&gt; Date \| null
   - `return-type-changed`: response.checks\[\].status enum value removed: "pending"
   - **breaking** `return-type-changed`: response.checks\[\].status enum value added: "queued"
   - **breaking** `return-type-changed`: response.commit\_sha type changed: string -&gt; GitSha
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.import\_provenance.imported\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].created\_at type changed: string -&gt; Date
   - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - **breaking** `return-type-changed`: response.publications\[\].finished\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].started\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.publications\[\].updated\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -565,6 +725,8 @@
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 502.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `files.get()`
+  - **breaking** `return-type-changed`: response type changed: \{ /\*\* \* At most 24 KiB of the file starting at offset, en... -&gt; \{ /\*\* \* At most 24 KiB of the file starting at offset, en...
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -574,17 +736,24 @@
 - `packages.generate()`
   - **breaking** `body-field-type-changed`: request body.target.type enum value removed: "go\_cli"
   - **breaking** `body-field-type-changed`: request body.config.auth.credential\_variables.\* type changed: \{ username: string; password: string; \} -&gt; BasicCredentialVariables
+  - **breaking** `body-field-type-changed`: request body.config.auth.identity\_verification type changed: \{ /\*\* resource.method of a safe identity read with no req... -&gt; \{ /\*\* resource.method of a safe identity read with no req...
+  - `body-field-type-changed`: request body.config.auth.identity\_verification intersection removed: \{ subject\_field: string; \} \| \{ account\_field: string; \} \|...
+  - **breaking** `body-field-type-changed`: request body.config.auth.identity\_verification intersection added: \{ subjectField: string; \} \| \{ accountField: string; \} \| \{...
   - **breaking** `body-field-type-changed`: request body.config.cli.update\_notice removed \(was boolean\)
+  - **breaking** `body-field-type-changed`: request body.config.mcp.access type changed: \{ /\*\* \* Exact issuer allowed to sign MCP connection token... -&gt; \{ /\*\* \* Exact issuer allowed to sign MCP connection token...
   - **breaking** `body-field-type-changed`: request body.config.mcp.reference\_resolvers.\*.\* type changed: \{ /\*\* OperationId, "METHOD /path", MCP tool name, or dott... -&gt; ReferenceResolver
+  - **breaking** `body-field-type-changed`: request body.config.retries.operations type changed: Record&lt;string, RetryTuning&gt; -&gt; \{ \[key: string\]: RetryTuning \}
   - `body-field-type-changed`: request body.config.retries.idempotency\_header added: string \(optional\)
   - `body-field-type-changed`: request body.config.naming added: NamingConfig \(optional\)
   - **breaking** `body-field-removed`: request body.go\_sdk removed \(was GoSdkDescriptor\)
+  - **breaking** `return-type-changed`: response.claim.expires\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.coverage.generated removed \(was number\)
   - **breaking** `return-type-changed`: response.coverage.omitted removed \(was number\)
   - **breaking** `return-type-changed`: response.coverage.total removed \(was number\)
   - `return-type-changed`: response.coverage.generated\_count added: number \(required\)
   - `return-type-changed`: response.coverage.omitted\_count added: number \(required\)
   - `return-type-changed`: response.coverage.total\_count added: number \(required\)
+  - **breaking** `return-type-changed`: response.download.expires\_at type changed: string -&gt; Date
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -602,24 +771,35 @@
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `organization.get()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `apiKeys.list()`
+  - **breaking** `return-type-changed`: response.data\[\].created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.data\[\].last\_used\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.data\[\].updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `apiKeys.get()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.last\_used\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 404.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 429.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 500.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
 - `apiKeys.revoke()`
+  - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
+  - **breaking** `return-type-changed`: response.last\_used\_at type changed: string \| null -&gt; Date \| null
+  - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
   - `error-schema-changed`: error 400.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 401.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
   - `error-schema-changed`: error 403.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
@@ -630,6 +810,7 @@
 
 ### Package contract (breaking)
 - **Breaking:** Node.js requirement changed: `>=20` -> `>=22`
+
 ## 0.23.0 (2026-09-30)
 
 Release 0.23.0.

@@ -9,7 +9,7 @@
 import { dateKindOf, relativeDate } from "./dates.js";
 
 export interface ArgumentIssue {
-  code: "UNKNOWN_ARGUMENT" | "INVALID_ARGUMENT" | "MISSING_ARGUMENT";
+  category: "UNKNOWN_ARGUMENT" | "INVALID_ARGUMENT" | "MISSING_ARGUMENT";
   argument: string;
   message: string;
 }
@@ -167,7 +167,7 @@ export function checkValue(
 
   const shallow = coerceShallow(value, schema);
   if ("error" in shallow) {
-    issues.push({ code: "INVALID_ARGUMENT", argument: path, message: at(shallow.error) });
+    issues.push({ category: "INVALID_ARGUMENT", argument: path, message: at(shallow.error) });
     return value;
   }
   let out = shallow.value;
@@ -182,7 +182,7 @@ export function checkValue(
       try { pattern = new RegExp(schema.pattern); } catch { /* not an ECMAScript pattern: never false-alarm */ }
     }
     if (pattern && !pattern.test(out)) {
-      issues.push({ code: "INVALID_ARGUMENT", argument: path, message: at("must match the pattern " + schema.pattern + ", got " + JSON.stringify(out)) });
+      issues.push({ category: "INVALID_ARGUMENT", argument: path, message: at("must match the pattern " + schema.pattern + ", got " + JSON.stringify(out)) });
     }
   }
 
@@ -210,7 +210,7 @@ export function checkValue(
         } else {
           const accepted = known.length <= 20 ? " Accepted: " + known.join(", ") + "." : "";
           issues.push({
-            code: "UNKNOWN_ARGUMENT",
+            category: "UNKNOWN_ARGUMENT",
             argument: child(key),
             message: "Unknown property \"" + child(key) + "\"" + (close !== undefined ? "; did you mean \"" + child(close) + "\"?" : ".") + accepted,
           });
@@ -225,7 +225,7 @@ export function checkValue(
     for (const name of Array.isArray(schema.required) ? schema.required as string[] : []) {
       if (next[name] === undefined && properties[name] !== undefined) {
         const description = properties[name]!.description;
-        issues.push({ code: "MISSING_ARGUMENT", argument: child(name), message: "Missing required property \"" + child(name) + "\"" + (description ? ": " + String(description).split("\n")[0] : ".") });
+        issues.push({ category: "MISSING_ARGUMENT", argument: child(name), message: "Missing required property \"" + child(name) + "\"" + (description ? ": " + String(description).split("\n")[0] : ".") });
       }
     }
     out = next;

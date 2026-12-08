@@ -22,19 +22,19 @@ import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TypeshipClient, formatDebugEvent, type ClientOptions, type DebugEvent } from "./index.js";
-import { asApiResult, mediaTypeForPath, withoutEnvironmentCredentials } from "./core/http.js";
+import { asApiResult, mediaTypeForPath, withoutEnvironmentCredentials, withWireNames } from "./core/http.js";
 import { GLOBALS, INPUT_TYPES, OMITTED_OPS, OPS, RESPONSE_SCHEMAS, buildArgs, type OpSpec } from "./ops.js";
 import {
   DEFAULT_MAX_RESULT_CHARS, SUPPORTED_PROTOCOL_VERSIONS, McpAccountLinkRequired, argumentsError, asJsonRpc, binaryOutcome, callSharedTool, checkRequestHeaders,
   createStdioRpcHandler, dataOutcome, errorOutcome, handleRpc, hiddenOperations, isRpcOutcome, pageOutcome, parseIncludeList, prepareCall, resolveReferences, serverInstructions,
-  requiredScopes, takeCancelled, textError, toolDefinitions, unmatchedIncludes, unsupportedAuthOutcome, visibleOps,
+  requiredScopes, sentScopes, takeCancelled, textError, toolDefinitions, unmatchedIncludes, unsupportedAuthOutcome, visibleOps,
   type ArgumentIssue, type DocsSource, type McpServer, type OpLike, type RpcOutcome, type ToolOutcome,
 } from "./mcp-protocol.js";
 import { fetchDocsText } from "./docs.js";
 import { assertCredentialDestination, assertStoredIdentity, oauthSessionToken, sessionCredential } from "./oauth-session.js";
 import { createCredentialStore } from "./credential-storage.js";
 import { identityPolicyOf, verifyClientIdentity, type IdentityConfiguration } from "./api-identity.js";
-import { parseNamedCredentials, resolveNamedCredentials, namedCredentialAvailability, missingCredentials, oauthSessionSchemes, parseExtraHeaders, applyExtraHeaders, type NamedCredentials, type CredentialSchemes } from "./named-credentials.js";
+import { parseNamedCredentials, resolveNamedCredentials, namedCredentialAvailability, missingCredentials, suppliedSchemes, oauthSessionSchemes, parseExtraHeaders, applyExtraHeaders, type NamedCredentials, type CredentialSchemes } from "./named-credentials.js";
 import { resolveProfile, profileFlag, readProfileConfig } from "./auth-profiles.js";
 import { createMcpAuthorizer, McpAuthorizationError, type McpAuthorizationConfiguration, type McpTokenIntrospectionConfiguration, type McpPrincipal } from "./mcp-authorization.js";
 export type { McpAuthorizationConfiguration, McpTokenIntrospectionConfiguration, McpPrincipal } from "./mcp-authorization.js";
@@ -44,12 +44,14 @@ const BIN = "typeship";
 const PKG_NAME = "@typeship-ax/mcp";
 const SERVER_NAME = "typeship-mcp";
 const SERVER_VERSION = "0.24.0";
-/** The MCP client's announced name (clientInfo in request _meta), for the User-Agent. */
+/** The MCP client's announced name, for the User-Agent. */
 let MCP_CLIENT_NAME: string | null = null;
-function noteClientInfo(message: unknown): void {
-  const meta = (message as { params?: { _meta?: Record<string, { name?: unknown }> } } | null)?.params?._meta;
-  const name = meta?.["io.modelcontextprotocol/clientInfo"]?.name;
+function noteClientName(name: unknown): void {
   if (typeof name === "string" && name) { MCP_CLIENT_NAME = name.replace(/[\s;()]+/g, "_").slice(0, 60); }
+}
+/** A 2026-07-28 request names its client in _meta. */
+function noteClientInfo(message: unknown): void {
+  noteClientName((message as { params?: { _meta?: Record<string, { name?: unknown }> } } | null)?.params?._meta?.["io.modelcontextprotocol/clientInfo"]?.name);
 }
 const DEFAULT_BASE_URL = "https://typeship.dev/api/v1";
 const NAMED_SCHEMES: CredentialSchemes = {"apiKey":{"kind":"bearer","options":["bearerToken"]}};
@@ -159,10 +161,12 @@ function makeClient(op: OpSpec): TypeshipClient {
   // Keep the SDK's machine-token cache while re-evaluating local configuration.
   const key = createHash("sha256").update(JSON.stringify([options, config, profile?.name, stored?.oauth?.sessionId, null, process.env["TYPESHIP_DEBUG"]])).digest("hex");
   if (clientInstance && clientKey === key) return clientInstance;
-  const client = new TypeshipClient(options);
+  // Tool arguments and results follow the spec: wire names, dates as strings.
+  const client = withWireNames(() => new TypeshipClient(options));
   CLIENT_BASIC.set(client, { basicAuth: options.basicAuth, credentials: options.credentials });
   clientKey = key;
-  CLIENT_CREDENTIALS.set(client, Object.keys(options.credentials ?? {}).length > 0 || AUTH_SCALARS.some((a) => options[a.option] !== undefined) || options.basicAuth !== undefined || options.bearerToken !== undefined || options.clientCredentials !== undefined);
+  CLIENT_CREDENTIALS.set(client, Object.keys(options.credentials ?? {}).length > 0 || Object.keys(extraHeaders).length > 0 || AUTH_SCALARS.some((a) => options[a.option] !== undefined) || options.basicAuth !== undefined || options.bearerToken !== undefined || options.clientCredentials !== undefined);
+  CLIENT_SCHEMES.set(client, suppliedSchemes(NAMED_SCHEMES, options));
   return (clientInstance = client);
 }
 
@@ -194,6 +198,8 @@ function requireOperationCredentials(op: OpSpec, options: ClientOptions & Record
 let clientInstance: TypeshipClient | undefined;
 let clientKey = "";
 const CLIENT_CREDENTIALS = new WeakMap<TypeshipClient, boolean>();
+/** The security schemes each client sends a credential for. */
+const CLIENT_SCHEMES = new WeakMap<TypeshipClient, Set<string>>();
 /** Each client's Basic credentials, for path arguments that default to the username. */
 const CLIENT_BASIC = new WeakMap<TypeshipClient, { basicAuth?: unknown; credentials?: unknown }>();
 
@@ -239,18 +245,18 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
       if (typeof paths !== "string" && !(Array.isArray(paths) && paths.every((path) => typeof path === "string"))) continue;
       const files: File[] = [];
       for (const path of Array.isArray(paths) ? paths as string[] : [paths]) {
-        try { files.push(fileArgument(path)); } catch (e) { fileIssues.push({ code: "INVALID_ARGUMENT", argument: p.name, message: p.name + ": cannot read " + path + " (" + (e as Error).message + ")" }); }
+        try { files.push(fileArgument(path)); } catch (e) { fileIssues.push({ category: "INVALID_ARGUMENT", argument: p.name, message: p.name + ": cannot read " + path + " (" + (e as Error).message + ")" }); }
       }
       values[p.name] = Array.isArray(paths) ? files : files[0];
     }
     if (op.bodyKind === "binary" && typeof rawBody === "string") {
-      try { rawBody = fileArgument(rawBody); } catch (e) { fileIssues.push({ code: "INVALID_ARGUMENT", argument: "body", message: "body: cannot read " + String(rawBody) + " (" + (e as Error).message + ")" }); }
+      try { rawBody = fileArgument(rawBody); } catch (e) { fileIssues.push({ category: "INVALID_ARGUMENT", argument: "body", message: "body: cannot read " + String(rawBody) + " (" + (e as Error).message + ")" }); }
     }
   }
   if (fileIssues.length > 0) return argumentsError(op, fileIssues);
   // A tool result is one value: a streamed response is not available here.
   if (op.streamMethod && args[op.streamMethod.flag] === op.streamMethod.value) {
-    return argumentsError(op, [{ code: "INVALID_ARGUMENT", argument: op.streamMethod.flag, message: op.streamMethod.flag + ": streaming is not available over MCP, which returns one result per call. Call again without " + op.streamMethod.flag + " " + JSON.stringify(op.streamMethod.value) + " to get the complete response." }]);
+    return argumentsError(op, [{ category: "INVALID_ARGUMENT", argument: op.streamMethod.flag, message: op.streamMethod.flag + ": streaming is not available over MCP, which returns one result per call. Call again without " + op.streamMethod.flag + " " + JSON.stringify(op.streamMethod.value) + " to get the complete response." }]);
   }
   const callArgs = buildArgs(
     op,
@@ -262,7 +268,12 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
     authHint: remote ? AUTH_HINT_HTTP : AUTH_HINT_STDIO,
     docsUrl: docsSource.docsUrl(),
     hadCredential: !!remote || CLIENT_CREDENTIALS.get(client) === true,
-    requiredScopes: requiredScopes(op.security),
+    // A remote caller's token may be for any scheme, so name every scope.
+    requiredScopes: remote ? requiredScopes(op.security) : sentScopes(op.security, CLIENT_SCHEMES.get(client)),
+    // The methods the SDKs treat as idempotent, as the CLI does.
+    idempotent: op.safety === "read" || ["GET", "HEAD", "PUT", "DELETE", "OPTIONS"].includes(op.httpMethod),
+    // Only a key the tool takes as an argument can be named in a next step.
+    idempotencyHeader: op.params.some((p) => p.kind === "header" && p.name === op.idempotencyHeader) ? op.idempotencyHeader : undefined,
   };
   const shape = { fields, optionalFields, maxChars, pagination: op.pagination, args, safety: op.safety, outputSchema: op.outputSchema,
     responseSchema: op.graphql ? undefined : RESPONSE_SCHEMAS.schemas[op.tool],
@@ -528,12 +539,12 @@ async function authorizedHttp(request: Request, authorizer: ReturnType<typeof cr
     const token = request.headers.get("authorization")!.slice(7);
     const transport = credentials.fetch ?? fetch;
     // Only the caller's own credentials: never the server's environment.
-    const created = withoutEnvironmentCredentials(() => new TypeshipClient({ ...credentials, baseUrl, fetch: async (input, init) => {
+    const created = withWireNames(() => withoutEnvironmentCredentials(() => new TypeshipClient({ ...credentials, baseUrl, fetch: async (input, init) => {
       const headers = new Headers(init?.headers);
       const destination = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
       if ([...headers.values()].some(value => value === token || value === "Bearer " + token) || [...destination.searchParams.values()].includes(token)) throw new Error("An MCP connection token cannot authorize an upstream API request.");
       return transport(input, init);
-    } }));
+    } })));
     const { basicAuth, credentials: named } = credentials as unknown as { basicAuth?: unknown; credentials?: unknown };
     CLIENT_BASIC.set(created, { basicAuth, credentials: named });
     return created;
@@ -606,7 +617,10 @@ async function startStdio(): Promise<void> {
   const rl = createInterface({ input: process.stdin });
   const write = (message: Record<string, unknown>) => process.stdout.write(JSON.stringify(message) + "\n");
   const server = serverFor();
-  const dispatch = createStdioRpcHandler(server);
+  // One stdio process serves one client, so the name an accepted 2025-11-25
+  // initialize announces tags every later request. (A stateless HTTP server
+  // serves many and relies on _meta alone.)
+  const dispatch = createStdioRpcHandler(server, (params) => noteClientName((params?.clientInfo as { name?: unknown } | undefined)?.name));
   rl.on("line", (line) => {
     const trimmed = line.trim();
     if (trimmed === "") return;
