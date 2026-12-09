@@ -136,6 +136,8 @@ export interface OpLike {
   outputSchema?: Record<string, unknown>;
   /** Canonical effect classification shared by generated docs, CLI, and MCP. */
   safety?: "read" | "write" | "destructive";
+  /** The spec recommends confirmation even though it is not destructive. */
+  confirm?: boolean;
   /** Whether the operation accepts or requires an API credential. */
   auth?: "required" | "optional" | "none";
   /** The API Spec declares no security; the generic token is optional. */
@@ -554,6 +556,12 @@ export function operationSafety(op: { httpMethod: string; method?: string; graph
     : "write";
 }
 
+/** Must a caller confirm before this operation runs? Destructive ones, and
+ * any the spec's agent hints recommend confirming (confirmationRecommended). */
+export function requiresConfirmation(op: { httpMethod: string; method?: string; graphql?: { kind: string }; safety?: "read" | "write" | "destructive"; confirm?: boolean }): boolean {
+  return op.confirm === true || operationSafety(op) === "destructive";
+}
+
 /** The `fields` argument every tool takes unless the API already has one:
  * dotted paths to keep in the result (per item for paginated tools). */
 export const FIELDS_ARGUMENT = "fields";
@@ -615,13 +623,13 @@ export const READ_DOCS_TOOL: ToolDefinition = {
 
 export const EXECUTE_TOOL: ToolDefinition = {
   name: "execute",
-  description: "Execute an API operation by name. Discover it with search_docs, then read_docs <operation> for its arguments, example, and safety classification. Destructive operations require confirm: true.",
+  description: "Execute an API operation by name. Discover it with search_docs, then read_docs <operation> for its arguments, example, and safety classification. Destructive operations, and others whose read_docs says so, require confirm: true.",
   inputSchema: {
     type: "object",
     properties: {
       operation: { type: "string", description: "Operation tool name returned by search_docs" },
       arguments: { type: "object", description: "Operation arguments keyed by parameter name" },
-      confirm: { type: "boolean", description: "Required and must be true for destructive operations. Omit for reads and ordinary writes." },
+      confirm: { type: "boolean", description: "Required and must be true for destructive operations and others whose reference says execute requires confirm: true. Omit otherwise." },
     },
     required: ["operation"],
   },
@@ -832,7 +840,7 @@ export interface InstructionsInput {
 export function serverInstructions(input: InstructionsInput): string {
   const parts: string[] = [];
   parts.push(input.mode === "meta"
-    ? input.title + " as MCP tools: search_docs, read_docs and execute over " + input.toolCount + " operations. Start with search_docs to find an operation, read_docs <tool> for its full argument reference, then execute it by name. Destructive operations require confirm: true on execute."
+    ? input.title + " as MCP tools: search_docs, read_docs and execute over " + input.toolCount + " operations. Start with search_docs to find an operation, read_docs <tool> for its full argument reference, then execute it by name. Destructive operations, and those read_docs marks as requiring confirmation, require confirm: true on execute."
     : input.title + " as MCP tools: one tool per operation (" + input.toolCount + "), plus search_docs to find operations and read_docs <tool> for an operation's full argument reference.");
   if (input.omittedOps?.length) {
     const generated = input.generatedOperationCount ?? input.toolCount;
@@ -2265,7 +2273,7 @@ export function referenceText(op: OpLike, options: { schema?: boolean; types?: I
     ...(op.summary ? [op.summary] : []),
     ...(op.description && op.description.trim() !== op.summary?.trim() ? ["", op.description.trim()] : []),
     "",
-    "Safety: " + safety + (safety === "destructive" ? " (execute requires confirm: true)" : ""),
+    "Safety: " + safety + (requiresConfirmation(op) ? " (execute requires confirm: true)" : ""),
     ...(op.auth ? ["Authentication: " + (op.authNotDeclared ? "not declared by the API Spec" : op.auth)] : []),
     ...(requiredScopes(op.security).length ? ["Required OAuth scopes: " + requiredScopes(op.security).join(", ")] : []),
   ];
@@ -2479,11 +2487,12 @@ export async function callSharedTool(
     if (opArgs === null || typeof opArgs !== "object" || Array.isArray(opArgs)) {
       return argumentsError({ tool: name }, [{ category: "INVALID_ARGUMENT", argument: "arguments", message: "arguments must be an object of operation arguments, such as {\"operation\": \"" + target.tool + "\", \"arguments\": {…}}; got " + (Array.isArray(opArgs) ? "an array" : typeof args.arguments === "string" ? "a string that is not a JSON object" : JSON.stringify(opArgs)) + "." }]);
     }
-    if (operationSafety(target) === "destructive" && args.confirm !== true && args.confirm !== "true") {
+    if (requiresConfirmation(target) && args.confirm !== true && args.confirm !== "true") {
+      const destructive = operationSafety(target) === "destructive";
       return textError(
-        "The destructive operation " + target.tool + " requires explicit confirmation.",
+        "The " + (destructive ? "destructive " : "") + "operation " + target.tool + " requires explicit confirmation.",
         "CONFIRMATION_REQUIRED",
-        ["Review read_docs " + target.tool + ", then retry execute with confirm: true if the destructive effect is intended."],
+        ["Review read_docs " + target.tool + ", then retry execute with confirm: true if the " + (destructive ? "destructive " : "") + "effect is intended."],
       );
     }
     return runOperation(target, opArgs as Record<string, unknown>);
