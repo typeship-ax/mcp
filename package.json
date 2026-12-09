@@ -25,7 +25,7 @@
   "exports": {
     "./mcp": {
       "types": "./dist/mcp.d.ts",
-      "import": "./dist/mcp.js"
+      "default": "./dist/mcp.js"
     }
   },
   "bin": {
