@@ -228,7 +228,7 @@ Input schema:
                   "type": "string"
                 },
                 "title": {
-                  "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host.",
+                  "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host, else the Project's name.",
                   "maxLength": 80,
                   "type": "string"
                 },
@@ -2732,7 +2732,7 @@ Output schema:
                     "type": "string"
                   },
                   "title": {
-                    "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host.",
+                    "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host, else the Project's name.",
                     "maxLength": 80,
                     "type": "string"
                   },
@@ -3048,7 +3048,7 @@ Output schema:
               "type": "string"
             },
             "title": {
-              "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host.",
+              "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host, else the Project's name.",
               "maxLength": 80,
               "type": "string"
             },
@@ -3372,7 +3372,7 @@ Input schema:
               "type": "string"
             },
             "title": {
-              "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host.",
+              "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host, else the Project's name.",
               "maxLength": 80,
               "type": "string"
             },
@@ -13463,7 +13463,7 @@ Input schema:
               "type": "string"
             },
             "title": {
-              "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host.",
+              "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host, else the Project's name.",
               "maxLength": 80,
               "type": "string"
             },
