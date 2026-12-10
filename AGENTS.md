@@ -23,7 +23,7 @@ petstore Spec is a runnable sample.
 - Zero runtime dependencies; the program runs on Node.js 22+ and platform `fetch`.
 
 ## Authentication
-- Bearer token: set the `TYPESHIP_TOKEN` environment variable.
+- Bearer token: set the `TYPESHIP_API_KEY` environment variable.
 
 ## MCP server
 - `README.md` shows how to connect an MCP client. The server supports MCP `2025-11-25` and `2026-07-28` and picks the version automatically; clients need no protocol flags.

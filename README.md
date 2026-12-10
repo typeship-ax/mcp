@@ -16,7 +16,7 @@ Requires Node.js 22+.
 
 ## Connect an MCP client
 
-Provide `TYPESHIP_TOKEN` through the MCP client's environment or secret settings. Keep credential values out of URLs and command arguments.
+Provide `TYPESHIP_API_KEY` through the MCP client's environment or secret settings. Keep credential values out of URLs and command arguments.
 
 Set `TYPESHIP_HEADERS` to newline-separated `Name: value` entries when the API needs custom headers.
 
@@ -60,14 +60,14 @@ Add a server entry to your client's MCP configuration. For Cursor, merge it into
         "typeship-mcp"
       ],
       "env": {
-        "TYPESHIP_TOKEN": "replace-with-your-credential"
+        "TYPESHIP_API_KEY": "replace-with-your-credential"
       }
     }
   }
 }
 ```
 
-Replace the credential placeholder using the MCP client's secret storage when it has one. The server reads `TYPESHIP_TOKEN` from its environment; credentials never belong in command arguments.
+Replace the credential placeholder using the MCP client's secret storage when it has one. The server reads `TYPESHIP_API_KEY` from its environment; credentials never belong in command arguments.
 
 The server supports MCP `2025-11-25` and `2026-07-28` and picks the version automatically, so clients need no protocol settings. After registering it with Claude Code, `claude mcp list` shows the connection.
 

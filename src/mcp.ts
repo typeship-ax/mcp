@@ -54,9 +54,15 @@ function noteClientInfo(message: unknown): void {
   noteClientName((message as { params?: { _meta?: Record<string, { name?: unknown }> } } | null)?.params?._meta?.["io.modelcontextprotocol/clientInfo"]?.name);
 }
 const DEFAULT_BASE_URL = "https://typeship.dev/api/v1";
-const NAMED_SCHEMES: CredentialSchemes = {"apiKey":{"kind":"bearer","options":["bearerToken"]}};
-const AUTH_SCALARS: { option: string; flag: string; env: string }[] = [{"option":"bearerToken","flag":"token","env":"TYPESHIP_TOKEN"}];
+const NAMED_SCHEMES: CredentialSchemes = {"bearerAuth":{"kind":"bearer","options":["bearerToken"]}};
+const AUTH_SCALARS: { option: string; flag: string; env: string }[] = [{"option":"bearerToken","flag":"token","env":"TYPESHIP_API_KEY"}];
 const BASIC: { envUser: string; envPass: string } | null = null;
+/** Older generic credential variable names, read when the documented one is unset. */
+const ENV_ALIASES: Record<string, string[]> = {"TYPESHIP_API_KEY":["TYPESHIP_TOKEN"]};
+for (const [name, aliases] of Object.entries(ENV_ALIASES)) {
+  const alias = aliases.find((candidate) => process.env[candidate] !== undefined);
+  if (process.env[name] === undefined && alias !== undefined) process.env[name] = process.env[alias];
+}
 
 const ENVIRONMENTS: Record<string, string> = {};
 const DOCS_URL_DEFAULT: string | null = "https://typeship.dev/docs";
@@ -80,7 +86,7 @@ const HEADER_ARGS = ARGV.flatMap((arg, index) => arg === "--header" && ARGV[inde
 const MAX_RESULT_CHARS = Number(process.env["TYPESHIP_MCP_MAX_RESULT_CHARS"]) || DEFAULT_MAX_RESULT_CHARS;
 /** One sentence on where credentials come from on each transport; goes
  * into the instructions and into 401 results. */
-const AUTH_HINT_STDIO = "Credentials come from the MCP server's environment (TYPESHIP_CREDENTIALS, TYPESHIP_TOKEN) or from 'typeship login'";
+const AUTH_HINT_STDIO = "Credentials come from the MCP server's environment (TYPESHIP_CREDENTIALS, TYPESHIP_API_KEY) or from 'typeship login'";
 const AUTH_HINT_HTTP = "Sign in to this MCP server. The server resolves your API credentials separately; its connection token is never forwarded to the API.";
 /** The tool list is fixed at generation, so clients may cache it for an
  * hour and shared caches may hold it (identical for every caller). */

@@ -584,7 +584,7 @@ Input schema:
                 },
                 "operations": {
                   "additionalProperties": {
-                    "description": "RetryTuning (recursive)"
+                    "description": "RetryTuningInput (recursive)"
                   },
                   "type": "object"
                 }
@@ -1326,14 +1326,6 @@ Output schema:
             "format": "date-time",
             "description": "When the project configuration last changed.",
             "type": "string"
-          },
-          "request_id": {
-            "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-            "examples": [
-              "req_3k8m1v6q9p2d7h4c"
-            ],
-            "pattern": "^req_[a-z0-9]{16}$",
-            "type": "string"
           }
         },
         "type": "object"
@@ -1670,7 +1662,7 @@ Input schema:
                 },
                 "operations": {
                   "additionalProperties": {
-                    "description": "RetryTuning (recursive)"
+                    "description": "RetryTuningInput (recursive)"
                   },
                   "type": "object"
                 }
@@ -2381,8 +2373,13 @@ Output schema:
 
 ```json
 {
-  "description": "One Generation per selected Target. Retrieve each Generation for current status and generated files.",
+  "description": "One Generation per selected Target, as one complete list with no further pages. Retrieve each Generation for current status and generated files.",
   "properties": {
+    "object": {
+      "const": "list",
+      "description": "Identifies a cursor-paginated collection.",
+      "type": "string"
+    },
     "data": {
       "items": {
         "properties": {
@@ -2802,14 +2799,6 @@ Output schema:
           },
           "updated_at": {
             "format": "date-time",
-            "type": "string"
-          },
-          "request_id": {
-            "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-            "examples": [
-              "req_3k8m1v6q9p2d7h4c"
-            ],
-            "pattern": "^req_[a-z0-9]{16}$",
             "type": "string"
           }
         },
@@ -4251,14 +4240,6 @@ Output schema:
           "created_at": {
             "format": "date-time",
             "type": "string"
-          },
-          "request_id": {
-            "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-            "examples": [
-              "req_3k8m1v6q9p2d7h4c"
-            ],
-            "pattern": "^req_[a-z0-9]{16}$",
-            "type": "string"
           }
         },
         "type": "object"
@@ -4814,7 +4795,7 @@ Input schema:
                 },
                 "operations": {
                   "additionalProperties": {
-                    "description": "RetryTuning (recursive)"
+                    "description": "RetryTuningInput (recursive)"
                   },
                   "type": "object"
                 }
@@ -5803,14 +5784,6 @@ Output schema:
           "updated_at": {
             "format": "date-time",
             "type": "string"
-          },
-          "request_id": {
-            "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-            "examples": [
-              "req_3k8m1v6q9p2d7h4c"
-            ],
-            "pattern": "^req_[a-z0-9]{16}$",
-            "type": "string"
           }
         },
         "type": "object"
@@ -6312,7 +6285,7 @@ Input schema:
                 },
                 "operations": {
                   "additionalProperties": {
-                    "description": "RetryTuning (recursive)"
+                    "description": "RetryTuningInput (recursive)"
                   },
                   "type": "object"
                 }
@@ -7579,182 +7552,6 @@ Example `tools/call` parameters:
 }
 ```
 
-Output schema:
-
-```json
-{
-  "description": "repository is present for a repository Delivery, with issues, required_checks, and last_event; hosted_mcp is present for a hosted_mcp Delivery.",
-  "properties": {
-    "id": {
-      "examples": [
-        "dlv_4q8m2v7k1p9d5h6c"
-      ],
-      "pattern": "^dlv_[a-z0-9]{16}$",
-      "type": "string"
-    },
-    "object": {
-      "const": "delivery",
-      "type": "string"
-    },
-    "target_id": {
-      "description": "Stable identifier for one configured generated product.",
-      "examples": [
-        "tgt_5m8q2v7k1p9d4h6c"
-      ],
-      "pattern": "^tgt_[a-z0-9]{16}$",
-      "type": "string"
-    },
-    "type": {
-      "enum": [
-        "repository",
-        "hosted_mcp"
-      ],
-      "type": "string"
-    },
-    "status": {
-      "enum": [
-        "active",
-        "action_required",
-        "disabled"
-      ],
-      "type": "string"
-    },
-    "repository": {
-      "properties": {
-        "provider": {
-          "enum": [
-            "github"
-          ],
-          "description": "GitHub is the only launch provider; the field is stable for future adapters.",
-          "type": "string"
-        },
-        "identifier": {
-          "description": "Provider-native repository identity, opaque outside its adapter.",
-          "examples": [
-            "parcel-example/api"
-          ],
-          "maxLength": 512,
-          "type": "string"
-        },
-        "directory": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "package_name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "module_path": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "publish_on_merge": {
-          "type": "boolean"
-        }
-      },
-      "type": "object"
-    },
-    "issues": {
-      "items": {
-        "properties": {
-          "code": {
-            "enum": [
-              "app_not_installed",
-              "repository_unreachable",
-              "contents_write_missing",
-              "pull_request_missing",
-              "approval_label_missing",
-              "check_missing",
-              "event_failed"
-            ],
-            "type": "string"
-          },
-          "message": {
-            "description": "Specific customer action or repository setting to inspect.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "type": "array"
-    },
-    "required_checks": {
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "last_event": {
-      "anyOf": [
-        {
-          "properties": {
-            "event": {
-              "description": "Repository event type.",
-              "type": "string"
-            },
-            "status": {
-              "enum": [
-                "queued",
-                "running",
-                "completed",
-                "failed",
-                "superseded"
-              ],
-              "description": "superseded: a newer event for the same repository replaced this one before it finished.",
-              "type": "string"
-            },
-            "created_at": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "hosted_mcp": {
-      "properties": {
-        "url": {
-          "format": "uri",
-          "description": "Hosted MCP endpoint for this Target, or null while it is being provisioned.",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "type": "object"
-    },
-    "created_at": {
-      "format": "date-time",
-      "type": "string"
-    },
-    "updated_at": {
-      "format": "date-time",
-      "type": "string"
-    },
-    "request_id": {
-      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-      "examples": [
-        "req_3k8m1v6q9p2d7h4c"
-      ],
-      "pattern": "^req_[a-z0-9]{16}$",
-      "type": "string"
-    }
-  },
-  "type": "object"
-}
-```
-
 ### `deliveries_list`
 
 List Deliveries
@@ -8090,182 +7887,6 @@ Example `tools/call` parameters:
 }
 ```
 
-Output schema:
-
-```json
-{
-  "description": "repository is present for a repository Delivery, with issues, required_checks, and last_event; hosted_mcp is present for a hosted_mcp Delivery.",
-  "properties": {
-    "id": {
-      "examples": [
-        "dlv_4q8m2v7k1p9d5h6c"
-      ],
-      "pattern": "^dlv_[a-z0-9]{16}$",
-      "type": "string"
-    },
-    "object": {
-      "const": "delivery",
-      "type": "string"
-    },
-    "target_id": {
-      "description": "Stable identifier for one configured generated product.",
-      "examples": [
-        "tgt_5m8q2v7k1p9d4h6c"
-      ],
-      "pattern": "^tgt_[a-z0-9]{16}$",
-      "type": "string"
-    },
-    "type": {
-      "enum": [
-        "repository",
-        "hosted_mcp"
-      ],
-      "type": "string"
-    },
-    "status": {
-      "enum": [
-        "active",
-        "action_required",
-        "disabled"
-      ],
-      "type": "string"
-    },
-    "repository": {
-      "properties": {
-        "provider": {
-          "enum": [
-            "github"
-          ],
-          "description": "GitHub is the only launch provider; the field is stable for future adapters.",
-          "type": "string"
-        },
-        "identifier": {
-          "description": "Provider-native repository identity, opaque outside its adapter.",
-          "examples": [
-            "parcel-example/api"
-          ],
-          "maxLength": 512,
-          "type": "string"
-        },
-        "directory": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "package_name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "module_path": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "publish_on_merge": {
-          "type": "boolean"
-        }
-      },
-      "type": "object"
-    },
-    "issues": {
-      "items": {
-        "properties": {
-          "code": {
-            "enum": [
-              "app_not_installed",
-              "repository_unreachable",
-              "contents_write_missing",
-              "pull_request_missing",
-              "approval_label_missing",
-              "check_missing",
-              "event_failed"
-            ],
-            "type": "string"
-          },
-          "message": {
-            "description": "Specific customer action or repository setting to inspect.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "type": "array"
-    },
-    "required_checks": {
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "last_event": {
-      "anyOf": [
-        {
-          "properties": {
-            "event": {
-              "description": "Repository event type.",
-              "type": "string"
-            },
-            "status": {
-              "enum": [
-                "queued",
-                "running",
-                "completed",
-                "failed",
-                "superseded"
-              ],
-              "description": "superseded: a newer event for the same repository replaced this one before it finished.",
-              "type": "string"
-            },
-            "created_at": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "hosted_mcp": {
-      "properties": {
-        "url": {
-          "format": "uri",
-          "description": "Hosted MCP endpoint for this Target, or null while it is being provisioned.",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "type": "object"
-    },
-    "created_at": {
-      "format": "date-time",
-      "type": "string"
-    },
-    "updated_at": {
-      "format": "date-time",
-      "type": "string"
-    },
-    "request_id": {
-      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-      "examples": [
-        "req_3k8m1v6q9p2d7h4c"
-      ],
-      "pattern": "^req_[a-z0-9]{16}$",
-      "type": "string"
-    }
-  },
-  "type": "object"
-}
-```
-
 ### `deliveries_update`
 
 Update a Delivery
@@ -8396,182 +8017,6 @@ Example `tools/call` parameters:
       }
     }
   }
-}
-```
-
-Output schema:
-
-```json
-{
-  "description": "repository is present for a repository Delivery, with issues, required_checks, and last_event; hosted_mcp is present for a hosted_mcp Delivery.",
-  "properties": {
-    "id": {
-      "examples": [
-        "dlv_4q8m2v7k1p9d5h6c"
-      ],
-      "pattern": "^dlv_[a-z0-9]{16}$",
-      "type": "string"
-    },
-    "object": {
-      "const": "delivery",
-      "type": "string"
-    },
-    "target_id": {
-      "description": "Stable identifier for one configured generated product.",
-      "examples": [
-        "tgt_5m8q2v7k1p9d4h6c"
-      ],
-      "pattern": "^tgt_[a-z0-9]{16}$",
-      "type": "string"
-    },
-    "type": {
-      "enum": [
-        "repository",
-        "hosted_mcp"
-      ],
-      "type": "string"
-    },
-    "status": {
-      "enum": [
-        "active",
-        "action_required",
-        "disabled"
-      ],
-      "type": "string"
-    },
-    "repository": {
-      "properties": {
-        "provider": {
-          "enum": [
-            "github"
-          ],
-          "description": "GitHub is the only launch provider; the field is stable for future adapters.",
-          "type": "string"
-        },
-        "identifier": {
-          "description": "Provider-native repository identity, opaque outside its adapter.",
-          "examples": [
-            "parcel-example/api"
-          ],
-          "maxLength": 512,
-          "type": "string"
-        },
-        "directory": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "package_name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "module_path": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "publish_on_merge": {
-          "type": "boolean"
-        }
-      },
-      "type": "object"
-    },
-    "issues": {
-      "items": {
-        "properties": {
-          "code": {
-            "enum": [
-              "app_not_installed",
-              "repository_unreachable",
-              "contents_write_missing",
-              "pull_request_missing",
-              "approval_label_missing",
-              "check_missing",
-              "event_failed"
-            ],
-            "type": "string"
-          },
-          "message": {
-            "description": "Specific customer action or repository setting to inspect.",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "type": "array"
-    },
-    "required_checks": {
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "last_event": {
-      "anyOf": [
-        {
-          "properties": {
-            "event": {
-              "description": "Repository event type.",
-              "type": "string"
-            },
-            "status": {
-              "enum": [
-                "queued",
-                "running",
-                "completed",
-                "failed",
-                "superseded"
-              ],
-              "description": "superseded: a newer event for the same repository replaced this one before it finished.",
-              "type": "string"
-            },
-            "created_at": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "hosted_mcp": {
-      "properties": {
-        "url": {
-          "format": "uri",
-          "description": "Hosted MCP endpoint for this Target, or null while it is being provisioned.",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "type": "object"
-    },
-    "created_at": {
-      "format": "date-time",
-      "type": "string"
-    },
-    "updated_at": {
-      "format": "date-time",
-      "type": "string"
-    },
-    "request_id": {
-      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-      "examples": [
-        "req_3k8m1v6q9p2d7h4c"
-      ],
-      "pattern": "^req_[a-z0-9]{16}$",
-      "type": "string"
-    }
-  },
-  "type": "object"
 }
 ```
 
@@ -9984,14 +9429,6 @@ Output schema:
               }
             ]
           },
-          "request_id": {
-            "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-            "examples": [
-              "req_3k8m1v6q9p2d7h4c"
-            ],
-            "pattern": "^req_[a-z0-9]{16}$",
-            "type": "string"
-          },
           "checks": {
             "items": {
               "type": "object"
@@ -10328,6 +9765,12 @@ Output schema:
         }
       ]
     },
+    "checks": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
     "request_id": {
       "description": "Server-generated identifier used to correlate this response with Typeship logs.",
       "examples": [
@@ -10335,12 +9778,6 @@ Output schema:
       ],
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
-    },
-    "checks": {
-      "items": {
-        "type": "object"
-      },
-      "type": "array"
     }
   },
   "type": "object"
@@ -10669,6 +10106,12 @@ Output schema:
         }
       ]
     },
+    "checks": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
     "request_id": {
       "description": "Server-generated identifier used to correlate this response with Typeship logs.",
       "examples": [
@@ -10676,12 +10119,6 @@ Output schema:
       ],
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
-    },
-    "checks": {
-      "items": {
-        "type": "object"
-      },
-      "type": "array"
     }
   },
   "type": "object"
@@ -11112,6 +10549,12 @@ Output schema:
         }
       ]
     },
+    "checks": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
     "request_id": {
       "description": "Server-generated identifier used to correlate this response with Typeship logs.",
       "examples": [
@@ -11119,12 +10562,6 @@ Output schema:
       ],
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
-    },
-    "checks": {
-      "items": {
-        "type": "object"
-      },
-      "type": "array"
     }
   },
   "type": "object"
@@ -11455,6 +10892,12 @@ Output schema:
         }
       ]
     },
+    "checks": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
     "request_id": {
       "description": "Server-generated identifier used to correlate this response with Typeship logs.",
       "examples": [
@@ -11462,12 +10905,6 @@ Output schema:
       ],
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
-    },
-    "checks": {
-      "items": {
-        "type": "object"
-      },
-      "type": "array"
     }
   },
   "type": "object"
@@ -12169,14 +11606,6 @@ Output schema:
           "updated_at": {
             "format": "date-time",
             "description": "When a Publication of this release last changed.",
-            "type": "string"
-          },
-          "request_id": {
-            "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-            "examples": [
-              "req_3k8m1v6q9p2d7h4c"
-            ],
-            "pattern": "^req_[a-z0-9]{16}$",
             "type": "string"
           }
         },
@@ -13428,7 +12857,7 @@ Input schema:
             },
             "operations": {
               "additionalProperties": {
-                "description": "RetryTuning (recursive)"
+                "description": "RetryTuningInput (recursive)"
               },
               "type": "object"
             }
@@ -14968,7 +14397,6 @@ Output schema:
 
 ```json
 {
-  "description": "The organization an API key belongs to. Members share its projects, keys, and plan; sign-in identity is not part of the API.",
   "properties": {
     "id": {
       "description": "Unique identifier for the organization. Typeship issues it; it is never an authentication provider's organization ID.",
@@ -15124,14 +14552,6 @@ Output schema:
           "updated_at": {
             "format": "date-time",
             "description": "When the key last changed, such as its revocation.",
-            "type": "string"
-          },
-          "request_id": {
-            "description": "Server-generated identifier used to correlate this response with Typeship logs.",
-            "examples": [
-              "req_3k8m1v6q9p2d7h4c"
-            ],
-            "pattern": "^req_[a-z0-9]{16}$",
             "type": "string"
           }
         },
