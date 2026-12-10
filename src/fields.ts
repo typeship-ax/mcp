@@ -38,30 +38,161 @@ export interface UnmatchedField {
 }
 
 /**
- * The paths that match nothing in any item of `value`. A path matches when
- * at least one item has it; reaching null or an empty array counts as a
- * match, because the path may be right and the values merely empty. An
- * empty result matches everything.
+ * The paths that match nothing in any item of `value`. Without complete
+ * schema definitions, nulls and empty arrays cannot disprove a path. With
+ * definitions, declared paths are checked even when the result is empty.
  *
  * `schema` is the JSON Schema of `value` (the operation's declared
  * response, or its item schema for a list). A key the schema declares may
  * be absent from every item, as optional fields are: the path matches, and
- * projects to nothing. What the schema cannot vouch for (no schema, an
- * object without properties, a key it does not list) still has to be in
- * the data.
+ * projects to nothing. A key the schema rules out still matches when some
+ * item has it, since APIs return undocumented fields; on a result without
+ * it, the schema's verdict stands. What the schema cannot vouch for (no
+ * schema, an object without properties) has to be in the data.
  */
-export function unmatchedFields(value: unknown, paths: string[][], schema?: unknown): UnmatchedField[] {
+export function unmatchedFields(value: unknown, paths: string[][], schema?: unknown, definitions?: Record<string, unknown>): UnmatchedField[] {
   const out: UnmatchedField[] = [];
   for (const path of paths) {
     const miss = { depth: -1, keys: new Set<string>(), segment: null as string | null };
-    if (!pathMatches(value, path, 0, miss, schema)) {
-      out.push({ path: path.join("."), available: [...miss.keys].slice(0, 40), missing: miss.segment });
+    let declared = 0;
+    if (definitions !== undefined) {
+      const walk: Walk = { definitions, stack: new Map(), done: new Map(), trail: [], cut: Infinity, steps: 0, miss };
+      const found = responseField(schema, path, 0, walk);
+      declared = found === OPEN || walk.steps > STEP_BUDGET ? 0 : found;
     }
+    const matched = declared > 0 || (declared < 0 ? pathPresent(value, path, 0) : pathMatches(value, path, 0, miss, schema));
+    if (!matched) out.push({ path: path.join("."), available: [...miss.keys].slice(0, 40), missing: miss.segment });
   }
   return out;
 }
 
 type Miss = { depth: number; keys: Set<string>; segment: string | null };
+
+/** A reference met again while it is still being resolved: it adds
+ * nothing, so a union branch that only loops back does not count as
+ * declaring the path. */
+const OPEN = 2;
+/** Schema nodes one path may visit. Past it the walk stops and the schema
+ * counts as unconstrained, so the data decides. */
+const STEP_BUDGET = 200_000;
+
+/** One path's walk through the response schema. `stack` holds the
+ * references being resolved, with their depth; `done` the finished ones,
+ * with every reference each one reached; `trail` the references reached
+ * since each open one started; `cut` the shallowest reference a cycle
+ * reached back to. */
+type Walk = {
+  definitions: Record<string, unknown>;
+  stack: Map<string, number>;
+  done: Map<string, { value: number; reach: Set<string> }>;
+  trail: (string | Set<string>)[];
+  cut: number;
+  steps: number;
+  miss: Miss;
+};
+
+/** 1 means a declared path, -1 an unknown path, and 0 an unconstrained
+ * schema; OPEN only loops back. A composition-only refinement cannot hide a
+ * sibling's shape. */
+function responseField(schema: unknown, path: string[], index: number, walk: Walk): number {
+  if (++walk.steps > STEP_BUDGET) return 0;
+  if (index === path.length) return 1;
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return 0;
+  const node = schema as Record<string, unknown>;
+  let result = 0;
+  let contributed = false;
+  let open = false;
+  const merge = (value: number) => {
+    if (value === OPEN) { open = true; return; }
+    contributed = true;
+    if (value === 1 || result === 0) result = value;
+  };
+  if (typeof node.$ref === "string") merge(refField(node.$ref, path, index, walk));
+  for (const keyword of ["allOf", "oneOf", "anyOf"]) {
+    const branches = node[keyword];
+    if (!Array.isArray(branches)) continue;
+    for (const branch of branches) {
+      const value = responseField(branch, path, index, walk);
+      merge(value === 0 && keyword !== "allOf" ? 1 : value);
+    }
+  }
+  if (node.items && typeof node.items === "object") merge(responseField(node.items, path, index, walk));
+  const properties = node.properties as Record<string, unknown> | undefined;
+  const key = path[index]!;
+  const miss = walk.miss;
+  if (properties && Object.hasOwn(properties, key)) {
+    const value = responseField(properties[key], path, index + 1, walk);
+    merge(value === 0 || value === OPEN ? 1 : value);
+  } else if (node.additionalProperties && typeof node.additionalProperties === "object") {
+    const value = responseField(node.additionalProperties, path, index + 1, walk);
+    merge(value === 0 || value === OPEN ? 1 : value);
+  } else if (node.additionalProperties === true) {
+    merge(1);
+  } else {
+    const types = Array.isArray(node.type) ? node.type : [node.type];
+    const unknownShape = types.includes("object") || types.includes("array");
+    if (properties || (node.type !== undefined && !unknownShape) || node.additionalProperties === false) {
+      if (miss.depth < index) { miss.depth = index; miss.keys = new Set(); miss.segment = properties || unknownShape ? key : null; }
+      if (miss.depth === index) for (const name of Object.keys(properties ?? {})) miss.keys.add(name);
+      merge(-1);
+    }
+  }
+  return open && !contributed ? OPEN : result;
+}
+
+/** A `$ref` at one position of the path, resolved once per path: unions
+ * whose branches share a recursive key would otherwise expand every branch
+ * again at each level. A reference met again while it is still being
+ * resolved is OPEN. A finished result is reused only while none of the
+ * references it reached is open, since an open one would now add nothing;
+ * a result a cycle cut short is not kept, since from elsewhere the cut
+ * reference would still contribute. */
+function refField(ref: string, path: string[], index: number, walk: Walk): number {
+  const key = ref + ":" + index;
+  const open = walk.stack.get(key);
+  if (open !== undefined) { walk.cut = Math.min(walk.cut, open); return OPEN; }
+  const known = walk.done.get(key);
+  if (known && !reachesOpen(known.reach, walk.stack)) {
+    walk.trail.push(known.reach, key);
+    return known.value;
+  }
+  const start = walk.trail.length;
+  const depth = walk.stack.size;
+  const outer = walk.cut;
+  walk.stack.set(key, depth);
+  walk.cut = Infinity;
+  let name = ref.replace(/^#\/components\/schemas\//, "").replace(/~1/g, "/").replace(/~0/g, "~");
+  try { name = decodeURIComponent(name); } catch { /* a malformed escape names nothing */ }
+  const value = responseField(walk.definitions[name], path, index, walk);
+  walk.stack.delete(key);
+  if (walk.cut >= depth) {
+    const reach = new Set<string>();
+    for (const entry of walk.trail.slice(start)) {
+      if (typeof entry === "string") reach.add(entry);
+      else for (const reached of entry) reach.add(reached);
+    }
+    walk.done.set(key, { value, reach });
+    walk.trail.length = start;
+    walk.trail.push(reach);
+    walk.cut = outer;
+  } else walk.cut = Math.min(outer, walk.cut);
+  walk.trail.push(key);
+  return value;
+}
+
+function reachesOpen(reach: Set<string>, stack: Map<string, number>): boolean {
+  for (const key of stack.keys()) if (reach.has(key)) return true;
+  return false;
+}
+
+/** Whether some item has every key of the path. Nulls and empty arrays on
+ * the way do not count. */
+function pathPresent(value: unknown, path: string[], index: number): boolean {
+  if (index === path.length) return true;
+  if (Array.isArray(value)) return value.some((item) => pathPresent(item, path, index));
+  if (value === null || typeof value !== "object" || !Object.hasOwn(value, path[index]!)) return false;
+  return pathPresent((value as Record<string, unknown>)[path[index]!], path, index + 1);
+}
 
 function pathMatches(value: unknown, path: string[], index: number, miss: Miss, schema: unknown): boolean {
   if (value === null || value === undefined) return true;

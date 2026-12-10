@@ -64,14 +64,24 @@ export function oauthSessionSchemes(schemes: CredentialSchemes): string[] {
  * of an operation. Returns null when satisfied (or when no credential is
  * required); otherwise the named alternatives and the schemes each lacks. */
 export function missingCredentials(schemes: CredentialSchemes, credentialOptions: string[][] | undefined, options: Record<string, unknown>): { alternatives: string[][]; missing: string[][] } | null {
+  const available = availableCredentials(schemes, options);
+  if (credentialOptions?.some((alternative) => alternative.length > 0 && alternative.every((option) => available.has(option)))) return null;
+  const alternatives = (credentialOptions ?? []).filter((alternative) => alternative.length > 0 && alternative.every((option) => option.startsWith("credentials."))).map((alternative) => alternative.map((option) => option.slice("credentials.".length)));
+  return { alternatives, missing: alternatives.map((alternative) => alternative.filter((name) => !available.has("credentials." + name))) };
+}
+
+/** The security schemes resolved client options supply a credential for. */
+export function suppliedSchemes(schemes: CredentialSchemes, options: Record<string, unknown>): Set<string> {
+  return new Set([...availableCredentials(schemes, options)].filter((option) => option.startsWith("credentials.")).map((option) => option.slice("credentials.".length)));
+}
+
+/** The credential options and schemes ("credentials.<name>") resolved client options supply. */
+function availableCredentials(schemes: CredentialSchemes, options: Record<string, unknown>): Set<string> {
   const supplied = (key: string, value: unknown): boolean => typeof value === "function" || (typeof value === "string" && value.length > 0)
     || (key === "clientCredentials" && value !== null && typeof value === "object")
     || (value !== null && typeof value === "object" && "username" in value && "password" in value && typeof value.username === "string" && value.username.length > 0 && typeof value.password === "string" && value.password.length > 0);
   const named = Object.fromEntries(Object.entries((options.credentials ?? {}) as Record<string, unknown>).filter(([name, value]) => supplied(name, value))) as NamedCredentials;
-  const available = namedCredentialAvailability(schemes, new Set(Object.keys(options).filter((key) => key !== "credentials" && supplied(key, options[key]))), named);
-  if (credentialOptions?.some((alternative) => alternative.length > 0 && alternative.every((option) => available.has(option)))) return null;
-  const alternatives = (credentialOptions ?? []).filter((alternative) => alternative.length > 0 && alternative.every((option) => option.startsWith("credentials."))).map((alternative) => alternative.map((option) => option.slice("credentials.".length)));
-  return { alternatives, missing: alternatives.map((alternative) => alternative.filter((name) => !available.has("credentials." + name))) };
+  return namedCredentialAvailability(schemes, new Set(Object.keys(options).filter((key) => key !== "credentials" && supplied(key, options[key]))), named);
 }
 
 /** Bound file/stdin reads before allocating a full credential document. */

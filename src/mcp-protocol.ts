@@ -9,7 +9,7 @@
  * search_docs / read_docs pair). Also the agent-facing contract of a tool
  * call: argument validation and coercion against the tool's input schema
  * (via ./arguments, shared with the CLI), field projection, a size cap on results,
- * and error results that carry a stable code and next steps. Transport,
+ * and error results that carry a stable category and next steps. Transport,
  * credentials, and how a tool call reaches the API stay with the caller.
  * No external dependencies.
  *
@@ -103,6 +103,16 @@ export class McpAccountLinkRequired extends Error {
 }
 
 const API_LINK_INPUT = "api_account";
+const CONFIRM_INPUT = "confirm_operation";
+
+/** Does this client accept form-mode elicitation? An empty elicitation
+ * capability means form mode; one that lists modes must list form. */
+function formElicitation(caps: { elicitation?: unknown }): boolean {
+  const e = caps.elicitation as Record<string, unknown> | undefined;
+  if (e === null || typeof e !== "object" || Array.isArray(e)) return false;
+  if (e.form !== undefined) return e.form !== null && typeof e.form === "object" && !Array.isArray(e.form);
+  return e.url === undefined;
+}
 
 /** The subset of an operation spec (ops.ts / the hosted manifest) the
  * protocol layer reads. */
@@ -136,6 +146,8 @@ export interface OpLike {
   outputSchema?: Record<string, unknown>;
   /** Canonical effect classification shared by generated docs, CLI, and MCP. */
   safety?: "read" | "write" | "destructive";
+  /** The spec recommends confirmation even though it is not destructive. */
+  confirm?: boolean;
   /** Whether the operation accepts or requires an API credential. */
   auth?: "required" | "optional" | "none";
   /** The API Spec declares no security; the generic token is optional. */
@@ -218,6 +230,10 @@ export interface McpServer {
    * code remains -32602; compact tool surfaces can explain how to call an
    * operation without pretending that operation is absent. */
   unknownToolMessage?(name: string): string;
+  /** The question to ask the user before a directly called tool runs, or
+   * null when it runs without one. A client that supports form-mode
+   * elicitation is asked; any other client runs the tool unprompted. */
+  confirmationPrompt?(name: string): string | null;
   /** Called before a tool runs; a non-null outcome is sent instead
    * (rate limiting, entitlement). */
   beforeToolCall?(name: string): Promise<RpcOutcome | null> | RpcOutcome | null;
@@ -331,8 +347,9 @@ export function takeCancelled(id: unknown): boolean {
 // ---- dispatch ------------------------------------------------------------------
 
 /** One stdio process owns its handshake state. HTTP instead carries the
- * negotiated revision on each request and never needs a server session. */
-export function createStdioRpcHandler(server: McpServer): (incoming: unknown) => Promise<RpcOutcome> {
+ * negotiated revision on each request and never needs a server session.
+ * `onInitialize` receives the params of each initialize this handler accepts. */
+export function createStdioRpcHandler(server: McpServer, onInitialize?: (params: Record<string, unknown> | undefined) => void): (incoming: unknown) => Promise<RpcOutcome> {
   let version: string | undefined;
   let initialized = false;
   let initializing = false;
@@ -344,7 +361,10 @@ export function createStdioRpcHandler(server: McpServer): (incoming: unknown) =>
       initializing = true;
       const result = await handleRpc(server, request);
       initializing = false;
-      if (result.status === 200) version = LEGACY_PROTOCOL_VERSION;
+      if (result.status === 200) {
+        version = LEGACY_PROTOCOL_VERSION;
+        onInitialize?.(request.params);
+      }
       return result;
     }
     if (version === LEGACY_PROTOCOL_VERSION) {
@@ -443,6 +463,28 @@ export async function handleRpc(server: McpServer, incoming: unknown, protocolVe
         // A client acknowledgment is not authorization. Only a fresh lookup
         // of the server's linked credentials can let the operation proceed.
       }
+      const prompt = legacy ? null : server.confirmationPrompt?.(name) ?? null;
+      if (prompt !== null) {
+        const caps = (request.params?._meta as Record<string, unknown>)[META_CLIENT_CAPS] as { elicitation?: unknown };
+        const answer = responses && Object.hasOwn(responses, CONFIRM_INPUT) ? (responses as Record<string, unknown>)[CONFIRM_INPUT] as { action?: unknown; content?: { confirm?: unknown } } : undefined;
+        if (answer !== undefined) {
+          if (!answer || typeof answer !== "object" || Array.isArray(answer) || !["accept", "decline", "cancel"].includes(answer.action as string)) return rpcError(id, -32602, "Invalid confirmation response", 400);
+          if (answer.action !== "accept" || answer.content?.confirm !== true) {
+            const declined = textError("The user did not confirm " + name + ". No API request was made.", "CONFIRMATION_REQUIRED", ["Ask the user before calling " + name + " again."]);
+            return complete({ content: [{ type: "text", text: declined.text }], isError: true });
+          }
+        } else if (formElicitation(caps)) {
+          return { status: 200, message: { jsonrpc: "2.0", id, result: {
+            resultType: "input_required",
+            inputRequests: { [CONFIRM_INPUT]: { method: "elicitation/create", params: { mode: "form", message: prompt, requestedSchema: {
+              type: "object",
+              properties: { confirm: { type: "boolean", title: "Run " + name, description: "Run this operation now." } },
+              required: ["confirm"],
+            } } } },
+            _meta: { [META_SERVER_INFO]: server.serverInfo },
+          } } };
+        }
+      }
       const denied = server.beforeToolCall ? await server.beforeToolCall(name) : null;
       if (denied) return denied;
       const started = Date.now();
@@ -491,8 +533,22 @@ export async function handleRpc(server: McpServer, incoming: unknown, protocolVe
  * friends are read-only in every way that matters to a client deciding
  * whether to ask before calling. */
 const READ_METHOD_NAME = /^(list|search|query|get|find|count|lookup|retrieve|fetch|read|check|preview|validate|describe)(?![a-z])/i;
-/** Mutation names that destroy or disable what they touch. */
-const DESTRUCTIVE_NAME = /^(delete|remove|destroy|purge|archive|cancel|revoke|disable|deactivate|terminate|close|expire|reject)(?![a-z])/i;
+/** Words in a method name that destroy or disable what it touches. Matched
+ * against each whole word of the name, so cancel, deleteAccount, issueDelete
+ * and issueRemoveLabel match, and unarchive or cancellation do not. */
+const DESTRUCTIVE_NAME = /^(delete|remove|destroy|purge|archive|cancel|revoke|disable|deactivate|terminate|close|expire|reject|void|detach|disconnect)$/i;
+
+/** A method name's words: camelCase, PascalCase, snake_case and dotted. */
+function nameWords(name: string): string[] {
+  return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/[^A-Za-z0-9]+/);
+}
+
+/** A word after "can" names a permission, not the action: GitHub's
+ * updateEnterpriseMembersCanDeleteIssuesSetting changes a setting. */
+function destructiveName(name: string): boolean {
+  const words = nameWords(name);
+  return words.some((word, i) => DESTRUCTIVE_NAME.test(word) && words[i - 1]?.toLowerCase() !== "can");
+}
 
 /** Is this operation a read (a GET/HEAD, a GraphQL query, or a POST the
  * spec named like a search)? Drives readOnlyHint and the read-only surface. */
@@ -530,10 +586,27 @@ export function operationSafety(op: { httpMethod: string; method?: string; graph
   if (isReadOperation(op)) return "read";
   const method = op.httpMethod.toUpperCase();
   const name = op.method ?? "";
-  if (op.graphql) return DESTRUCTIVE_NAME.test(name) ? "destructive" : "write";
-  return method === "DELETE" || DESTRUCTIVE_NAME.test(name)
+  if (op.graphql) return destructiveName(name) ? "destructive" : "write";
+  return method === "DELETE" || destructiveName(name)
     ? "destructive"
     : "write";
+}
+
+/** Must a caller confirm before this operation runs? Destructive ones, and
+ * any the spec's agent hints recommend confirming (confirmationRecommended). */
+export function requiresConfirmation(op: { httpMethod: string; method?: string; graphql?: { kind: string }; safety?: "read" | "write" | "destructive"; confirm?: boolean }): boolean {
+  return op.confirm === true || operationSafety(op) === "destructive";
+}
+
+/** The confirmation question for an operation tool called directly. Only
+ * operations the spec asks to confirm without calling them destructive get
+ * one: destructive tools carry destructiveHint, which clients already ask
+ * about, and in meta mode execute's confirm: true gate applies instead. */
+export function directConfirmationPrompt(ops: OpLike[], mode: "operations" | "meta", name: string): string | null {
+  if (mode !== "operations") return null;
+  const op = ops.find((o) => o.tool === name);
+  if (!op || op.confirm !== true || operationSafety(op) === "destructive") return null;
+  return "Run " + name + (op.summary ? " (" + op.summary.replace(/\.$/, "") + ")" : "") + "? The API asks to confirm this operation before it runs.";
 }
 
 /** The `fields` argument every tool takes unless the API already has one:
@@ -597,13 +670,13 @@ export const READ_DOCS_TOOL: ToolDefinition = {
 
 export const EXECUTE_TOOL: ToolDefinition = {
   name: "execute",
-  description: "Execute an API operation by name. Discover it with search_docs, then read_docs <operation> for its arguments, example, and safety classification. Destructive operations require confirm: true.",
+  description: "Execute an API operation by name. Discover it with search_docs, then read_docs <operation> for its arguments, example, and safety classification. Destructive operations, and others whose read_docs says so, require confirm: true.",
   inputSchema: {
     type: "object",
     properties: {
       operation: { type: "string", description: "Operation tool name returned by search_docs" },
       arguments: { type: "object", description: "Operation arguments keyed by parameter name" },
-      confirm: { type: "boolean", description: "Required and must be true for destructive operations. Omit for reads and ordinary writes." },
+      confirm: { type: "boolean", description: "Required and must be true for destructive operations and others whose reference says execute requires confirm: true. Omit otherwise." },
     },
     required: ["operation"],
   },
@@ -636,9 +709,11 @@ export function visibleOps<T extends OpLike>(ops: T[], options: SurfaceOptions =
   return out;
 }
 
+/** A resource includes its sub-resources: "accounts" keeps accounts.avatar's tools. */
 function includedBy(op: OpLike, wanted: Set<string>): boolean {
+  const path = op.resource?.toLowerCase().split(".") ?? [];
   return wanted.has(op.tool.toLowerCase()) ||
-    (op.resource !== undefined && wanted.has(op.resource.toLowerCase())) ||
+    path.some((_, index) => wanted.has(path.slice(0, index + 1).join("."))) ||
     (op.resource !== undefined && op.method !== undefined && wanted.has((op.resource + "." + op.method).toLowerCase()));
 }
 
@@ -812,7 +887,7 @@ export interface InstructionsInput {
 export function serverInstructions(input: InstructionsInput): string {
   const parts: string[] = [];
   parts.push(input.mode === "meta"
-    ? input.title + " as MCP tools: search_docs, read_docs and execute over " + input.toolCount + " operations. Start with search_docs to find an operation, read_docs <tool> for its full argument reference, then execute it by name. Destructive operations require confirm: true on execute."
+    ? input.title + " as MCP tools: search_docs, read_docs and execute over " + input.toolCount + " operations. Start with search_docs to find an operation, read_docs <tool> for its full argument reference, then execute it by name. Destructive operations, and those read_docs marks as requiring confirmation, require confirm: true on execute."
     : input.title + " as MCP tools: one tool per operation (" + input.toolCount + "), plus search_docs to find operations and read_docs <tool> for an operation's full argument reference.");
   if (input.omittedOps?.length) {
     const generated = input.generatedOperationCount ?? input.toolCount;
@@ -906,7 +981,7 @@ export function prepareCall(
     }
     const accepted = known.length <= 20 ? " Accepted: " + known.join(", ") + "." : " read_docs \"" + op.tool + "\" lists the " + known.length + " accepted arguments.";
     issues.push({
-      code: "UNKNOWN_ARGUMENT",
+      category: "UNKNOWN_ARGUMENT",
       argument: name,
       message: "Unknown argument \"" + name + "\"" + (close !== undefined ? "; did you mean \"" + close + "\"?" : ".") + accepted,
     });
@@ -916,7 +991,7 @@ export function prepareCall(
   let optionalFields: string[] = [];
   if (!hasOwnFieldsParam(op) && args[FIELDS_ARGUMENT] !== undefined) {
     const parsed = parseFields(args[FIELDS_ARGUMENT]);
-    if ("error" in parsed) issues.push({ code: "INVALID_ARGUMENT", argument: FIELDS_ARGUMENT, message: "fields: " + parsed.error });
+    if ("error" in parsed) issues.push({ category: "INVALID_ARGUMENT", argument: FIELDS_ARGUMENT, message: "fields: " + parsed.error });
     else if (parsed.paths.length > 0) ({ paths: fields, optional: optionalFields } = parsed);
     delete args[FIELDS_ARGUMENT];
   }
@@ -941,7 +1016,7 @@ export function prepareCall(
       continue;
     }
     issues.push({
-      code: "MISSING_ARGUMENT",
+      category: "MISSING_ARGUMENT",
       argument: param.name,
       message: "Missing required argument \"" + param.name + "\": it defaults to the Basic-auth username" + (param.credential.env ? " (" + param.credential.env + ")" : "") + ", and none is configured. Pass " + param.name + ", or configure the credential.",
     });
@@ -950,7 +1025,7 @@ export function prepareCall(
   const required = Array.isArray(schema.required) ? (schema.required as string[]) : [];
   for (const name of required) {
     if (args[name] === undefined) {
-      issues.push({ code: "MISSING_ARGUMENT", argument: name, message: "Missing required argument \"" + name + "\"" + (properties[name]?.description ? ": " + String(properties[name]!.description).split("\n")[0] : ".") });
+      issues.push({ category: "MISSING_ARGUMENT", argument: name, message: "Missing required argument \"" + name + "\"" + (properties[name]?.description ? ": " + String(properties[name]!.description).split("\n")[0] : ".") });
     }
   }
 
@@ -980,15 +1055,15 @@ export type ResolveReferencesResult =
   | { ok: false; outcome: ToolOutcome };
 
 function referenceError(
-  code: "REFERENCE_NOT_FOUND" | "REFERENCE_AMBIGUOUS" | "REFERENCE_SCAN_LIMIT" | "NOT_AVAILABLE",
+  category: "REFERENCE_NOT_FOUND" | "REFERENCE_AMBIGUOUS" | "REFERENCE_SCAN_LIMIT" | "NOT_AVAILABLE",
   message: string,
   argument: string,
   nextSteps: string[],
   candidates?: Record<string, unknown>[],
 ): ToolOutcome {
   const structured = {
-    error: code === "REFERENCE_NOT_FOUND" ? "ReferenceNotFound" : code === "REFERENCE_AMBIGUOUS" ? "AmbiguousReference" : code === "REFERENCE_SCAN_LIMIT" ? "ReferenceScanLimit" : "ReferenceResolutionUnavailable",
-    code,
+    error: category === "REFERENCE_NOT_FOUND" ? "ReferenceNotFound" : category === "REFERENCE_AMBIGUOUS" ? "AmbiguousReference" : category === "REFERENCE_SCAN_LIMIT" ? "ReferenceScanLimit" : "ReferenceResolutionUnavailable",
+    category,
     message,
     argument,
     ...(candidates ? { candidates } : {}),
@@ -1185,12 +1260,12 @@ export async function resolveReferences(
   return { ok: true, args };
 }
 
-/** The isError result for bad arguments: one stable code, one issue per
+/** The isError result for bad arguments: one stable category, one issue per
  * argument, and the way out. */
 export function argumentsError(op: { tool: string }, issues: ArgumentIssue[]): ToolOutcome {
   const structured = {
     error: "InvalidArguments",
-    code: "INVALID_ARGUMENTS",
+    category: "INVALID_ARGUMENTS",
     message: issues.length + (issues.length === 1 ? " problem" : " problems") + " with the arguments to " + op.tool + "; nothing was sent to the API.",
     issues,
     next_steps: [
@@ -1225,6 +1300,10 @@ export interface ResultOptions {
    * the result (an optional key) without being reported; a page checks its
    * items against the schema's items. */
   outputSchema?: Record<string, unknown>;
+  /** Complete REST result (or page-item) structure, independent of the
+   * display schema's depth budget. GraphQL selections may contain aliases. */
+  responseSchema?: unknown;
+  responseDefinitions?: Record<string, unknown>;
   /** Arguments nextPage must repeat from args (required path parameters
    * such as owner and repo; fields is repeated too): the next-page
    * parameters alone, a page_url for instance, would fail validation when
@@ -1241,7 +1320,7 @@ export interface ResultOptions {
 function unmatchedFieldsOutcome(value: unknown, fields: string[][] | null, perItem: boolean, options: ResultOptions, schema: unknown, page?: { nextPage: Record<string, unknown> | null }): ToolOutcome | null {
   if (fields === null) return null;
   const optional = new Set(options.optionalFields ?? []);
-  const unmatched = unmatchedFields(value, fields, schema).filter((u) => !optional.has(u.path));
+  const unmatched = unmatchedFields(value, fields, options.responseSchema ?? schema, options.responseDefinitions).filter((u) => !optional.has(u.path));
   if (unmatched.length === 0) return null;
   const write = options.safety !== "read";
   const maxChars = options.maxChars ?? DEFAULT_MAX_RESULT_CHARS;
@@ -1253,7 +1332,7 @@ function unmatchedFieldsOutcome(value: unknown, fields: string[][] | null, perIt
   steps.push((write ? "Next time, use" : "To project a later call, use") + " fields from the available keys" + (perItem ? " (fields apply to each item)" : "") + ", or omit fields for the whole result.");
   const structured = {
     error: "UnmatchedFields",
-    code: "FIELDS_UNMATCHED",
+    category: "FIELDS_UNMATCHED",
     message: unmatchedFieldsMessage(unmatched, perItem),
     unmatched,
     ...(retained.result !== undefined ? { result: retained.result } : {}),
@@ -1494,11 +1573,12 @@ export async function binaryOutcome(blob: Blob, options: BinaryOptions = {}): Pr
   };
 }
 
-/** Stable codes an agent can branch on (the same vocabulary as the
- * generated CLI's error envelope). Additive only. */
-export type ErrorCode =
-  | "NO_AUTH" | "AUTH_INVALID" | "INSUFFICIENT_SCOPE" | "PLAN_LIMIT" | "NOT_FOUND" | "INVALID_REQUEST" | "RATE_LIMITED"
-  | "SPEC_INVALID" | "SERVER_ERROR" | "NETWORK_ERROR" | "VALIDATION_FAILED" | "INVALID_ARGUMENTS" | "CONFIRMATION_REQUIRED"
+/** Stable categories an agent can branch on (the same vocabulary as the
+ * generated CLI's error envelope). Additive only. An error result carries
+ * one as category; its code field is only ever the API's own code. */
+export type ErrorCategory =
+  | "NO_AUTH" | "AUTH_INVALID" | "PERMISSION_DENIED" | "INSUFFICIENT_SCOPE" | "PLAN_LIMIT" | "NOT_FOUND" | "INVALID_REQUEST" | "CONFLICT" | "RATE_LIMITED"
+  | "SPEC_INVALID" | "SERVER_ERROR" | "NETWORK_ERROR" | "REDIRECT_FAILED" | "VALIDATION_FAILED" | "INVALID_ARGUMENTS" | "CONFIRMATION_REQUIRED"
   | "REFERENCE_NOT_FOUND" | "REFERENCE_AMBIGUOUS" | "REFERENCE_SCAN_LIMIT" | "NOT_AVAILABLE" | "CALL_FAILED"
   | "ACCOUNT_LINK_REQUIRED" | "ACCOUNT_LINK_CANCELLED" | "FIELDS_UNMATCHED";
 
@@ -1509,8 +1589,176 @@ export interface ErrorContext {
   docsUrl?: string | null;
   /** True when a credential was sent with the request (401 means it was rejected). */
   hadCredential?: boolean;
-  /** OAuth scopes the operation requires; a 403 then names them. */
+  /** OAuth scopes the request's credential needs (see sentScopes); a 403
+   * then names them. */
   requiredScopes?: string[];
+  /** True when sending the call again cannot apply it twice (a read). A
+   * write that failed without a definite answer then has an unknown outcome. */
+  idempotent?: boolean;
+  /** The argument that carries the operation's idempotency key, such as
+   * Idempotency-Key. With the key the call sent, an unknown outcome's step
+   * says to call again with it, which replays the original result. */
+  idempotencyHeader?: string;
+}
+
+/** A classified failure: the stable category, what to do next, whether calling
+ * again unchanged can succeed without applying the call twice, and for a
+ * failure with no HTTP response, why. */
+export interface ErrorClass {
+  category: ErrorCategory;
+  nextSteps: string[];
+  retryable: boolean;
+  reason?: TransportReason | RedirectReason;
+  /** The call may have been applied: do not call it again unchanged. */
+  outcomeUnknown?: boolean;
+}
+
+type TransportReason = "dns" | "tls" | "connection_refused" | "connect_timeout" | "timeout" | "connection_reset" | "aborted" | "network";
+/** Why a redirect could not be followed: the same values as the CLI's
+ * detail.reason for REDIRECT_FAILED. */
+type RedirectReason = "too_many_redirects" | "no_location" | "unfollowable";
+
+/** Statuses the SDKs retry, and a 423 lock: calling again can succeed. */
+const RETRYABLE_STATUS = new Set([408, 423, 429, 500, 502, 503, 504]);
+
+/** A URL inside an error message, as the SDK core matches it. */
+const URL_IN_TEXT = /[a-z][a-z0-9+.-]*:\/\/[^\s<>'"]+/gi;
+
+/** Why a request got no HTTP response, from the error's cause chain, and
+ * whether calling again can help: a missing host, an untrusted
+ * certificate, or a server that does not speak TLS fails the same way. The
+ * same rule as the SDK core's failsAgain, so a call the SDK retried is not
+ * reported as one that fails again. */
+function transportReason(error: unknown): { reason: TransportReason; retryable: boolean } {
+  let node: unknown = error;
+  // One level more than the SDK core walks: the SDK's TransportError wraps
+  // the error that failsAgain starts from.
+  for (let depth = 0; depth < 7 && node !== null && typeof node === "object"; depth++) {
+    const { code, name } = node as { code?: unknown; name?: unknown };
+    if (code === "aborted") return { reason: "aborted", retryable: false };
+    if (code === "ENOTFOUND") return { reason: "dns", retryable: false };
+    if (code === "EAI_AGAIN") return { reason: "dns", retryable: true };
+    if (code === "ERR_TLS_CERT_ALTNAME_INVALID" || code === "ERR_SSL_WRONG_VERSION_NUMBER" || code === "ERR_SSL_PACKET_LENGTH_TOO_LONG") return { reason: "tls", retryable: false };
+    // Any other TLS alert or record error, including one that names a
+    // certificate (ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED), can pass on
+    // the next handshake.
+    if (typeof code === "string" && /^ERR_(SSL|TLS)_/.test(code)) return { reason: "network", retryable: true };
+    if (typeof code === "string" && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(code)) return { reason: "tls", retryable: false };
+    if (code === "ECONNREFUSED") return { reason: "connection_refused", retryable: true };
+    if (code === "UND_ERR_CONNECT_TIMEOUT") return { reason: "connect_timeout", retryable: true };
+    // ETIMEDOUT can also come from a socket that already sent the call.
+    if (code === "ETIMEDOUT") return { reason: "timeout", retryable: true };
+    if (code === "timeout" || name === "TimeoutError") return { reason: "timeout", retryable: true };
+    if (code === "ECONNRESET" || code === "EPIPE" || code === "UND_ERR_SOCKET") return { reason: "connection_reset", retryable: true };
+    node = (node as { cause?: unknown }).cause;
+  }
+  // The URL or host in a message (/v2/certificates, tls-gateway.example.com)
+  // is not a TLS failure.
+  // The SDK's TransportError message repeats every nested cause; the SDK
+  // core reads only the message of the error it wrapped, so this does too.
+  const wrapped = (error as { name?: unknown } | null)?.name === "TransportError" && (error as { cause?: unknown }).cause !== undefined
+    ? (error as { cause?: unknown }).cause
+    : error;
+  const message = String((wrapped as { message?: unknown } | null)?.message ?? wrapped).replace(URL_IN_TEXT, "").replace(/[\w-]+(?:\.[\w-]+)+/g, "");
+  if (/ENOTFOUND/.test(message)) return { reason: "dns", retryable: false };
+  if (/certificate|TLS|SSL/i.test(message)) return { reason: "tls", retryable: false };
+  if (/ECONNREFUSED/.test(message)) return { reason: "connection_refused", retryable: true };
+  if (/timed out/i.test(message)) return { reason: "timeout", retryable: true };
+  return { reason: "network", retryable: true };
+}
+
+const OUTCOME_UNKNOWN_STEP = "The call may have been applied. Read the resource to check before calling again; calling again unchanged may apply it twice.";
+
+/** What to do about a call that may have been applied: call again with the
+ * idempotency key it sent, which replays the original result, or else read
+ * the resource first. */
+function outcomeUnknownStep(error: unknown, context: ErrorContext): string {
+  const key = (error as { idempotencyKey?: unknown } | null)?.idempotencyKey;
+  return typeof key === "string" && key !== "" && context.idempotencyHeader
+    ? "The call may have been applied. Call again with the same arguments and " + JSON.stringify(context.idempotencyHeader) + ": " + JSON.stringify(key) + " to get the original result without applying it twice."
+    : OUTCOME_UNKNOWN_STEP;
+}
+
+function transportClass(error: unknown, context: ErrorContext): ErrorClass {
+  // A stream body that cannot be replayed across a redirect, or a runtime
+  // that hides redirect targets, fails the same way every time.
+  const message = String((error as { message?: unknown } | null)?.message ?? "");
+  if (/across a redirect|hides redirect targets/i.test(message)) {
+    return { category: "REDIRECT_FAILED", reason: "unfollowable", retryable: false, nextSteps: ["The API redirected in a way this call cannot follow. Check the configured base URL and the endpoint's current address; calling again will not help."] };
+  }
+  const { reason, retryable } = transportReason(error);
+  const base = { category: "NETWORK_ERROR" as const, reason };
+  switch (reason) {
+    case "dns": return { ...base, retryable, nextSteps: [retryable ? "The API's host name could not be looked up right now. Call again once." : "The API's host name does not exist. Check the configured base URL; calling again will not help."] };
+    case "tls": return { ...base, retryable, nextSteps: ["The API's TLS certificate could not be verified, or the server does not speak TLS at this address. Check the configured base URL, any proxy or certificate authority, and the system clock; calling again will not help."] };
+    case "connection_refused": return { ...base, retryable, nextSteps: ["Nothing accepted the connection, so the call was not sent. Check the base URL and that the API is running, then call again once."] };
+    case "connect_timeout": return { ...base, retryable, nextSteps: ["The API could not be reached, so the call was not sent. Check the network and base URL, then call again once."] };
+    case "aborted": return { ...base, retryable, nextSteps: ["The call was cancelled before a response arrived."] };
+  }
+  if (!context.idempotent) {
+    return { ...base, retryable: false, outcomeUnknown: true, nextSteps: ["The connection failed after the call was sent (" + reason.replace(/_/g, " ") + ").", outcomeUnknownStep(error, context)] };
+  }
+  return { ...base, retryable: true, nextSteps: ["The connection failed after the call was sent (" + reason.replace(/_/g, " ") + "); calling again is safe. Call again once with backoff; do not loop."] };
+}
+
+/** The API's own recovery guidance from its error body: suggested_action
+ * (or suggestion, hint, resolution) and a retryable flag, from errors[],
+ * error, or the top level. */
+function apiGuidance(body: unknown): { actions: string[]; retryable?: boolean } {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { actions: [] };
+  const record = body as Record<string, unknown>;
+  const entries: Record<string, unknown>[] = [];
+  if (Array.isArray(record.errors)) for (const item of record.errors) if (item && typeof item === "object") entries.push(item as Record<string, unknown>);
+  if (record.error && typeof record.error === "object" && !Array.isArray(record.error)) entries.push(record.error as Record<string, unknown>);
+  entries.push(record);
+  const actions: string[] = [];
+  let retryable: boolean | undefined;
+  for (const entry of entries) {
+    for (const key of ["suggested_action", "suggestion", "hint", "resolution"]) {
+      const value = entry[key];
+      if (typeof value === "string" && value.trim() !== "" && !actions.includes(value.trim())) actions.push(value.trim());
+    }
+    if (retryable === undefined && typeof entry.retryable === "boolean") retryable = entry.retryable;
+  }
+  return { actions, ...(retryable === undefined ? {} : { retryable }) };
+}
+
+/** The API's own error code from its body (errors[0].code, error.code, or
+ * a top-level code), reported as code next to the category that groups it. */
+function apiErrorCode(body: unknown): string | undefined {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return undefined;
+  const record = body as { errors?: unknown; error?: unknown; code?: unknown };
+  const first = Array.isArray(record.errors) ? (record.errors[0] as { code?: unknown } | undefined)?.code : undefined;
+  const nested = record.error && typeof record.error === "object" ? (record.error as { code?: unknown }).code : undefined;
+  const code = [first, nested, record.code].find((value) => typeof value === "string" && value.trim() !== "");
+  return typeof code === "string" ? code.trim() : undefined;
+}
+
+/** The page the API named for its error (errors[0].docs_url, error.docs_url,
+ * or a top-level docs_url). */
+function apiDocsUrl(body: unknown): string | undefined {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return undefined;
+  const record = body as { errors?: unknown; error?: unknown; docs_url?: unknown };
+  const first = Array.isArray(record.errors) ? (record.errors[0] as { docs_url?: unknown } | undefined)?.docs_url : undefined;
+  const nested = record.error && typeof record.error === "object" ? (record.error as { docs_url?: unknown }).docs_url : undefined;
+  const url = [first, nested, record.docs_url].find((value) => typeof value === "string" && value.trim() !== "");
+  return typeof url === "string" ? url.trim() : undefined;
+}
+
+/** When the API said to try again: a rate limit's reset, else Retry-After. */
+function retryAtOf(error: unknown): Date | undefined {
+  const e = error as { rateLimit?: { retryAt?: unknown }; response?: { headers?: { get?(name: string): string | null } } } | null;
+  if (e?.rateLimit?.retryAt instanceof Date && !Number.isNaN(e.rateLimit.retryAt.getTime())) return e.rateLimit.retryAt;
+  const header = typeof e?.response?.headers?.get === "function" ? e.response.headers.get("retry-after") : null;
+  if (!header) return undefined;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) return new Date(Date.now() + Math.max(seconds, 0) * 1000);
+  const date = Date.parse(header);
+  return Number.isNaN(date) ? undefined : new Date(date);
+}
+
+function retryAtText(at: Date): string {
+  return new Date(Math.ceil(at.getTime() / 1000) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
 function rateLimitNextStep(retryAt: unknown): string {
@@ -1522,26 +1770,28 @@ function rateLimitNextStep(retryAt: unknown): string {
 }
 
 /** Error codes APIs report inside a 2xx body (Slack's `error`), mapped to
- * the stable codes when their meaning is unambiguous. */
-function payloadFailureCode(code: unknown): ErrorCode | undefined {
+ * the stable categories when their meaning is unambiguous. */
+function payloadFailureCategory(code: unknown): ErrorCategory | undefined {
   if (typeof code !== "string") return undefined;
-  if (/^(not_authed|invalid_auth|token_revoked|token_expired|account_inactive|unauthorized|unauthenticated|forbidden|access_denied|missing_scope)$/i.test(code)) return "AUTH_INVALID";
+  if (/^(not_authed|invalid_auth|token_revoked|token_expired|account_inactive|unauthorized|unauthenticated)$/i.test(code)) return "AUTH_INVALID";
+  if (/^(forbidden|access_denied|missing_scope)$/i.test(code)) return "PERMISSION_DENIED";
   if (/^(ratelimited|rate_limited|rate_limit_exceeded|too_many_requests)$/i.test(code)) return "RATE_LIMITED";
   return undefined;
 }
 
 /** The vendor's own code on an in-band GraphQL error: the first error's
- * extensions.code, or its type (GitHub). */
+ * extensions.code, else its type (GitHub), skipping an empty or non-string
+ * code as the SDKs do. */
 function graphqlVendorCode(error: unknown): string | undefined {
-  const first = (error as { errors?: { extensions?: { code?: unknown }; type?: unknown }[] } | null)?.errors?.[0];
-  const code = first?.extensions?.code ?? first?.type;
-  return typeof code === "string" && code !== "" ? code : undefined;
+  const first = (error as { graphqlErrors?: { extensions?: { code?: unknown }; type?: unknown }[] } | null)?.graphqlErrors?.[0];
+  const code = [first?.extensions?.code, first?.type].find((value) => typeof value === "string" && value !== "");
+  return typeof code === "string" ? code : undefined;
 }
 
 /** GraphQL error codes whose meaning is settled (Apollo's standard codes,
  * GitHub's types, Linear's codes), by recovery class. Any other code is
  * passed through as is, with no guessed next step. The CLI's
- * classification (cli-agent.ts) uses the same table. */
+ * classification uses the same table. */
 function graphqlErrorClass(code: string): "not_found" | "unauthenticated" | "forbidden" | "bad_input" | "rate_limited" | undefined {
   const c = code.toUpperCase();
   if (c === "NOT_FOUND") return "not_found";
@@ -1552,63 +1802,146 @@ function graphqlErrorClass(code: string): "not_found" | "unauthenticated" | "for
   return undefined;
 }
 
-/** Classify an SDK error result by status: the code and what to do next. */
-export function classifyError(error: unknown, context: ErrorContext = {}): { code: ErrorCode; nextSteps: string[] } {
-  const e = (error ?? {}) as { name?: string; message?: string; status?: number; code?: unknown; body?: unknown; violations?: unknown; rateLimit?: { retryAt?: Date } };
+/** Classify an SDK error result: the stable category, what to do next, and
+ * whether calling again unchanged can succeed. The API's own recovery
+ * steps come first, and its retryable flag wins over the status's. */
+export function classifyError(error: unknown, context: ErrorContext = {}): ErrorClass {
+  const e = (error ?? {}) as { name?: string; message?: string; status?: number; body?: unknown; violations?: unknown };
   const message = e.message ?? String(error);
-  if (e.violations !== undefined) return { code: "VALIDATION_FAILED", nextSteps: ["Fix the fields named in violations and call again."] };
-  if (e.name === "TransportError" || (e.name !== "PaginationError" && typeof e.status !== "number" && /fetch|ECONN|ENOTFOUND|timed out|TLS|abort/i.test(message))) {
-    return { code: "NETWORK_ERROR", nextSteps: ["The API could not be reached (network, DNS, TLS or timeout). Retry once with backoff; do not loop."] };
+  if (e.violations !== undefined) return { category: "VALIDATION_FAILED", nextSteps: ["Fix the fields named in violations and call again."], retryable: false };
+  // The SDK's redirect limit (ten, in every generated SDK): usually a loop.
+  const loop = (error ?? {}) as { name?: string; code?: unknown; hops?: unknown; lastUrl?: unknown };
+  if (loop.name === "TooManyRedirectsError") {
+    return { category: "REDIRECT_FAILED", reason: "too_many_redirects", retryable: false, nextSteps: ["The API redirected " + String(loop.hops) + " times without a final response (last: " + String(loop.lastUrl) + "). Check the configured base URL and any proxy settings; calling again will not help."] };
   }
+  // The SDK follows redirects, so a 3xx that comes back is one it could not
+  // follow: no Location, or a 300 or 305. A 304 is a result, handled before.
+  if (typeof e.status === "number" && e.status >= 300 && e.status < 400 && e.status !== 304) {
+    const noLocation = [301, 302, 303, 307, 308].includes(e.status);
+    return {
+      category: "REDIRECT_FAILED",
+      reason: noLocation ? "no_location" : "unfollowable",
+      retryable: false,
+      // The API's own steps first, as for every status; its retryable flag
+      // cannot make the same unfollowable redirect succeed.
+      nextSteps: [...apiGuidance(e.body).actions, noLocation
+        ? "The API answered HTTP " + e.status + " without a Location to follow. Check the configured base URL and the endpoint's current address."
+        : "The API answered HTTP " + e.status + ", a redirect this call does not follow. Check the configured base URL and the endpoint's current address."],
+    };
+  }
+  if (e.name === "TransportError" || (e.name !== "PaginationError" && typeof e.status !== "number" && /fetch|ECONN|ENOTFOUND|timed out|TLS|abort/i.test(message))) {
+    return transportClass(error, context);
+  }
+  const status = typeof e.status === "number" ? e.status : 0;
+  const classified = statusClass(error, context);
+  // As the CLI does: a refusal when no credential was sent is NO_AUTH.
+  const { category, nextSteps } = !context.hadCredential && (classified.category === "AUTH_INVALID" || classified.category === "PERMISSION_DENIED" || classified.category === "INSUFFICIENT_SCOPE")
+    ? noCredential(context) : classified;
+  const guidance = apiGuidance(e.body);
+  let outcomeUnknown = !context.idempotent && (status === 500 || status === 502 || status === 504);
+  let retryable = !outcomeUnknown && (RETRYABLE_STATUS.has(status) || category === "RATE_LIMITED");
+  if (guidance.retryable !== undefined) {
+    // An error body that states its own retryable flag is the API's answer:
+    // it handled the call and said what happened, so the outcome is known.
+    retryable = guidance.retryable;
+    outcomeUnknown = false;
+  }
+  // The status step adds to the API's own steps only where it cannot
+  // contradict them: how to supply a credential, and when a limit resets.
+  // A body that states its retryable flag and its own recovery step settles
+  // who can act: the generic access step (use another credential, ask an
+  // administrator) could contradict it, so it is not added.
+  const settled = guidance.retryable !== undefined && guidance.actions.length > 0;
+  const keepsStatusStep = category === "NO_AUTH" || category === "AUTH_INVALID" || (category === "PERMISSION_DENIED" && !settled) || category === "INSUFFICIENT_SCOPE" || category === "RATE_LIMITED";
+  const steps = [...guidance.actions, ...(guidance.actions.length === 0 || keepsStatusStep ? nextSteps : [])];
+  if (category === "SERVER_ERROR" && status !== 501 && status !== 505 && (outcomeUnknown || !retryable)) {
+    // The status step says to call again; this failure says not to.
+    const generic = steps.indexOf(nextSteps[0] ?? "");
+    if (generic !== -1) steps[generic] = outcomeUnknown ? "The API failed while handling the call. If it persists, report the request id." : "The API failed with HTTP " + status + ", which calling again is not expected to fix. Report the request id.";
+  }
+  if (outcomeUnknown) steps.push(outcomeUnknownStep(error, context));
+  return { category, nextSteps: steps, retryable, ...(outcomeUnknown ? { outcomeUnknown } : {}) };
+}
+
+function noCredential(context: ErrorContext): { category: ErrorCategory; nextSteps: string[] } {
+  const auth = context.authHint ? context.authHint.trim().replace(/[.]?$/, ".") : null;
+  return { category: "NO_AUTH", nextSteps: ["No credential was sent." + (auth ? " " + auth : "")] };
+}
+
+/** The stable category and status step for a failure with an HTTP status. */
+function statusClass(error: unknown, context: ErrorContext): { category: ErrorCategory; nextSteps: string[] } {
+  const e = (error ?? {}) as { name?: string; message?: string; status?: number; code?: unknown; body?: unknown; rateLimit?: { retryAt?: Date } };
+  const message = e.message ?? String(error);
   const status = typeof e.status === "number" ? e.status : 0;
   const body = e.body as { errors?: { code?: string; message?: string }[] } | undefined;
   const auth = context.authHint ? context.authHint.trim().replace(/[.]?$/, ".") : null;
   // A rate limit can arrive as a 403 (GitHub); the SDK marks it either way.
-  if (status === 429 || e.rateLimit !== undefined) return { code: "RATE_LIMITED", nextSteps: [rateLimitNextStep(e.rateLimit?.retryAt)] };
+  if (status === 429 || e.rateLimit !== undefined) return { category: "RATE_LIMITED", nextSteps: [rateLimitNextStep(e.rateLimit?.retryAt)] };
   const scopes = context.requiredScopes ?? [];
-  const scopeFailure = { code: "INSUFFICIENT_SCOPE" as const, nextSteps: ["This operation requires the OAuth scopes: " + scopes.join(", ") + ". Use a credential granted them (with the CLI: login --scopes " + scopes.join(",") + "). If it already has them, the account may lack access to this resource."] };
+  const scopeFailure = { category: "INSUFFICIENT_SCOPE" as const, nextSteps: ["This operation requires the OAuth scopes: " + scopes.join(", ") + ". Use a credential granted them. If it already has them, the account may lack access to this resource."] };
   // A failure the API reported inside a 2xx body.
   if (e.name === "PayloadError") {
     if (scopes.length && /^missing_scope$/i.test(String(e.code))) return scopeFailure;
-    const reported = payloadFailureCode(e.code);
-    if (reported === "AUTH_INVALID") return { code: "AUTH_INVALID", nextSteps: ["The API rejected the credential (" + String(e.code) + ")." + (auth ? " " + auth : "")] };
-    if (reported === "RATE_LIMITED") return { code: "RATE_LIMITED", nextSteps: [rateLimitNextStep(undefined)] };
-    return { code: "CALL_FAILED", nextSteps: ["The API reported a failure in a successful response; body says why. Do not treat the call as done."] };
+    const reported = payloadFailureCategory(e.code);
+    if (reported === "AUTH_INVALID") return { category: "AUTH_INVALID", nextSteps: ["The API rejected the credential (" + String(e.code) + ")." + (auth ? " " + auth : "")] };
+    if (reported === "PERMISSION_DENIED") return { category: "PERMISSION_DENIED", nextSteps: ["The credential lacks access to this operation (" + String(e.code) + "). Use a credential that has it; calling again unchanged will fail again."] };
+    if (reported === "RATE_LIMITED") return { category: "RATE_LIMITED", nextSteps: [rateLimitNextStep(undefined)] };
+    return { category: "CALL_FAILED", nextSteps: ["The API reported a failure in a successful response; body says why. Do not treat the call as done."] };
   }
-  const unauthenticated = (): { code: ErrorCode; nextSteps: string[] } => context.hadCredential
-    ? { code: "AUTH_INVALID", nextSteps: ["The credential was rejected; it may be expired or for another environment." + (auth ? " " + auth : "")] }
-    : { code: "NO_AUTH", nextSteps: ["No credential was sent." + (auth ? " " + auth : "")] };
-  const forbidden = (): { code: ErrorCode; nextSteps: string[] } => scopes.length ? scopeFailure : { code: "AUTH_INVALID", nextSteps: ["The credential lacks access to this operation; it is not a retryable error."] };
+  const unauthenticated = (): { category: ErrorCategory; nextSteps: string[] } => context.hadCredential
+    ? { category: "AUTH_INVALID", nextSteps: ["The credential was rejected; it may be expired or for another environment." + (auth ? " " + auth : "")] }
+    : noCredential(context);
+  const forbidden = (): { category: ErrorCategory; nextSteps: string[] } => scopes.length ? scopeFailure : { category: "PERMISSION_DENIED", nextSteps: ["The credential is valid but lacks access to this operation or resource. Use a credential that has it, or ask an administrator for access; calling again unchanged will fail again."] };
   // An in-band GraphQL error (HTTP 200): classified by the vendor's code.
   if (e.name === "GraphQLRequestError") {
     const vendor = graphqlVendorCode(error);
     switch (vendor === undefined ? undefined : graphqlErrorClass(vendor)) {
-      case "not_found": return { code: "NOT_FOUND", nextSteps: ["Check the id in the arguments; list the resource first to find the right one."] };
+      case "not_found": return { category: "NOT_FOUND", nextSteps: ["Check the id in the arguments; list the resource first to find the right one."] };
       case "unauthenticated": return unauthenticated();
       case "forbidden": return forbidden();
-      case "bad_input": return { code: "INVALID_REQUEST", nextSteps: ["The API rejected an argument or the selection; the errors in body name it (message, path). Fix that and call again."] };
-      case "rate_limited": return { code: "RATE_LIMITED", nextSteps: [rateLimitNextStep(undefined)] };
-      default: return { code: "CALL_FAILED", nextSteps: [] };
+      case "bad_input": return { category: "INVALID_REQUEST", nextSteps: ["The API rejected an argument or the selection; the errors in body name it (message, path). Fix that and call again."] };
+      case "rate_limited": return { category: "RATE_LIMITED", nextSteps: [rateLimitNextStep(undefined)] };
+      default: return { category: "CALL_FAILED", nextSteps: [] };
     }
   }
   if (status === 401) return unauthenticated();
   if (status === 403) return forbidden();
-  if (status === 402) return { code: "PLAN_LIMIT", nextSteps: ["The account's plan stops here; the body may name where to lift the limit. Do not retry the same call as is."] };
-  if (status === 404) return { code: "NOT_FOUND", nextSteps: notFoundNextSteps(message, e.body) };
-  if (status === 422 && body?.errors?.[0]?.code === "spec_error") {
+  if (status === 402) return { category: "PLAN_LIMIT", nextSteps: ["The account's plan stops here; the body may name where to lift the limit. Do not retry the same call as is."] };
+  if (status === 404) return { category: "NOT_FOUND", nextSteps: notFoundNextSteps(message, e.body) };
+  if (status === 422 && body?.errors?.[0]?.code === "spec_invalid") {
     return {
-      code: "SPEC_INVALID",
+      category: "SPEC_INVALID",
       nextSteps: [
         "The API rejected the spec it was given; its error message names the invalid part.",
         context.docsUrl ? "Use search_docs with the error message, fix the spec, then call again." : "Fix the spec, then call again.",
       ],
     };
   }
-  if (status === 400 || status === 409 || status === 413 || status === 422) {
-    return { code: "INVALID_REQUEST", nextSteps: ["Read body for the field the API named, fix that argument and call again."] };
+  if (status === 413) return { category: "INVALID_REQUEST", nextSteps: ["The request is too large. Send less data in one call."] };
+  if (status === 400 || status === 422) {
+    return { category: "INVALID_REQUEST", nextSteps: ["Read body for the field the API named, fix that argument and call again."] };
   }
-  if (status >= 500) return { code: "SERVER_ERROR", nextSteps: ["Retry once with backoff. If it persists, report the request id from body."] };
-  return { code: "CALL_FAILED", nextSteps: [] };
+  // The call was valid; the resource's current state refused it.
+  if (status === 412) return { category: "CONFLICT", nextSteps: ["The resource changed since the ETag sent. Read it again, reconcile the change, then call again with its new ETag."] };
+  if (status === 423) return { category: "CONFLICT", nextSteps: ["The resource is locked by another operation. " + (retryAtOf(error) ? "Wait until " + retryAtText(retryAtOf(error)!) : "Wait") + ", then call again."] };
+  if (status === 428) return { category: "CONFLICT", nextSteps: ["The API requires a conditional write. Read the resource, then call again with its ETag."] };
+  if (status === 409) return { category: "CONFLICT", nextSteps: ["The resource changed or is in a conflicting state. Read it again, reconcile the change with its current state, then call again."] };
+  if (status === 501 || status === 505) return { category: "SERVER_ERROR", nextSteps: ["The API does not support this operation at this base URL. Check the base URL and that this server matches the API; calling again will not help."] };
+  if (status >= 500) {
+    const retryAt = retryAtOf(error);
+    return { category: "SERVER_ERROR", nextSteps: [(retryAt ? "Wait until " + retryAtText(retryAt) + ", then call again once" : "Call again once with backoff") + ". If it persists, report the request id from body."] };
+  }
+  const callFailed: Record<number, string> = {
+    405: "The API does not accept this method at this path. Check the base URL and that this server matches the API.",
+    406: "The API rejected the content type, so this server may not match the API. If it persists, report the request id.",
+    415: "The API rejected the content type, so this server may not match the API. If it persists, report the request id.",
+    408: "The API timed out waiting for the call. Call again once.",
+    410: "The resource was permanently removed; do not look it up again. List the resource to find what replaced it.",
+    414: "The call's URL or headers are too large. Pass fewer or shorter query values.",
+    431: "The call's URL or headers are too large. Pass fewer or shorter query values.",
+    451: "The API refuses this call for legal reasons in this region or account. Calling again will not help.",
+  };
+  return { category: "CALL_FAILED", nextSteps: callFailed[status] ? [callFailed[status]!] : [] };
 }
 
 /** Keep file-path 404s actionable even when the SDK's Error.message is only
@@ -1626,15 +1959,16 @@ function notFoundNextSteps(message: string, body: unknown): string[] {
   return ["Check the resource id; list the resource first to find the right one."];
 }
 
-/** A typed API error as the agent should see it: name, a stable code, the
- * message, status, the API's body, where to read more, and what to do. */
+/** A typed API error as the agent should see it: name, a stable category,
+ * the API's own code when it sent one, the message, status, the API's
+ * body, where to read more, and what to do. */
 export function errorOutcome(error: unknown, context: ErrorContext = {}): ToolOutcome {
   const e = error as { name?: string; message?: string; status?: number; body?: unknown; rateLimit?: { retryAt?: Date }; response?: { requestId?: string } };
   // A GraphQL response with data and errors is a partial success: the agent
   // gets the data it can use and the errors that explain what is missing.
-  const partial = error as { name?: string; data?: unknown; errors?: unknown[] } | null;
+  const partial = error as { name?: string; data?: unknown; graphqlErrors?: unknown[] } | null;
   if (partial?.name === "GraphQLRequestError" && partial.data !== undefined && partial.data !== null) {
-    const structured = { data: partial.data, errors: partial.errors ?? [], partial: true };
+    const structured = { data: partial.data, errors: partial.graphqlErrors ?? [], partial: true };
     return { text: JSON.stringify(structured), isError: false, structured };
   }
   // The SDK raises NotModifiedError for a 304: a conditional request
@@ -1644,24 +1978,34 @@ export function errorOutcome(error: unknown, context: ErrorContext = {}): ToolOu
     const structured = { ok: true, not_modified: true, ...(notModified.etag ? { etag: notModified.etag } : {}) };
     return { text: JSON.stringify(structured), isError: false, structured };
   }
-  const { code, nextSteps } = classifyError(error, context);
-  const retryAt = e?.rateLimit?.retryAt instanceof Date ? new Date(Math.ceil(e.rateLimit.retryAt.getTime() / 1000) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z") : undefined;
+  const { category, nextSteps, retryable, reason, outcomeUnknown } = classifyError(error, context);
+  const retryAtDate = retryAtOf(error);
+  const retryAt = retryAtDate ? retryAtText(retryAtDate) : undefined;
+  const apiCode = typeof e?.status === "number" ? apiErrorCode(e.body) : undefined;
+  // The page for this error when the API named one, else the API's docs.
+  const docsUrl = (typeof e?.status === "number" ? apiDocsUrl(e.body) : undefined) ?? context.docsUrl;
   const bodyRequestId = e?.body && typeof e.body === "object" && !Array.isArray(e.body)
     ? (e.body as Record<string, unknown>).request_id ?? (e.body as Record<string, unknown>).requestId
     : undefined;
   const requestId = e?.response?.requestId ?? (typeof bodyRequestId === "string" ? bodyRequestId : undefined);
-  // The vendor's identity for the failure, next to the normalized code.
+  // The vendor's identity for the failure, next to its category.
   const vendorCode = e?.name === "GraphQLRequestError" ? graphqlVendorCode(error) : undefined;
+  // code is only ever the API's own code; category is always present.
   const structured = {
     error: e?.name ?? "Error",
-    code,
+    category,
+    ...(apiCode ? { code: apiCode } : {}),
     ...(vendorCode ? { vendor_code: vendorCode } : {}),
     message: e?.message,
+    retryable,
+    ...(reason ? { reason } : {}),
+    ...(reason === "too_many_redirects" ? { hops: (error as { hops?: number }).hops, last_url: (error as { lastUrl?: string }).lastUrl } : {}),
+    ...(outcomeUnknown ? { outcome: "unknown" } : {}),
     ...(typeof e?.status === "number" ? { status: e.status } : {}),
     ...(requestId ? { request_id: requestId } : {}),
     ...(retryAt ? { retry_at: retryAt } : {}),
     ...(e?.body !== undefined ? { body: e.body } : {}),
-    ...(context.docsUrl ? { docs_url: context.docsUrl } : {}),
+    ...(docsUrl ? { docs_url: docsUrl } : {}),
     next_steps: nextSteps,
   };
   return { text: JSON.stringify(structured), isError: true, structured };
@@ -1677,8 +2021,8 @@ export function unsupportedAuthOutcome(op: OpLike): ToolOutcome | null {
   ]);
 }
 
-export function textError(text: string, code: ErrorCode = "CALL_FAILED", nextSteps: string[] = []): ToolOutcome {
-  const structured = { error: "Error", code, message: text, next_steps: nextSteps };
+export function textError(text: string, category: ErrorCategory = "CALL_FAILED", nextSteps: string[] = []): ToolOutcome {
+  const structured = { error: "Error", category, message: text, next_steps: nextSteps };
   return { text: JSON.stringify(structured), isError: true, structured };
 }
 
@@ -1723,7 +2067,7 @@ function omittedPlanLimit(source: DocsSource, ops: OpLike[], requested?: string)
   const total = generated + (source.omittedOps?.length ?? 0);
   const structured = {
     error: "PlanLimitError",
-    code: "PLAN_LIMIT",
+    category: "PLAN_LIMIT",
     message: (requested
       ? "The operation " + requested + " is in the API but not in this package"
       : "Matching operations are in the API but not in this package") + ", which was generated with " + generated + " of its " + total + " operations.",
@@ -1864,7 +2208,9 @@ interface ArgumentContext { tool: string; types?: InputTypes; path: string[]; ty
  * Each top-level argument is spelled out as deep as fits its budget. */
 function referenceArguments(schema: Record<string, unknown>, lines: string[], context: ArgumentContext): void {
   const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
-  for (const name of Object.keys(properties)) {
+  // Deprecated arguments come last, after everything a new call should use.
+  const ordered = [...Object.keys(properties).filter((name) => !isDeprecatedSchema(properties[name])), ...Object.keys(properties).filter((name) => isDeprecatedSchema(properties[name]))];
+  for (const name of ordered) {
     const only = { ...schema, properties: { [name]: properties[name] } };
     let block: string[] = [];
     // Deepest first; then the same depth without listing the field names
@@ -1878,11 +2224,27 @@ function referenceArguments(schema: Record<string, unknown>, lines: string[], co
   }
 }
 
+/** The schema marks the field deprecated. */
+function isDeprecatedSchema(schema: unknown): boolean {
+  return !!schema && typeof schema === "object" && (schema as { deprecated?: unknown }).deprecated === true;
+}
+
+/**
+ * Deprecated fields in the compact reference: a top-level argument keeps its
+ * line (after the current ones), and nested fields collapse to one names-only
+ * line, so obsolete filters do not crowd out current ones. A path lookup
+ * still gives any deprecated field in full.
+ */
 function referenceArgumentLines(schema: Record<string, unknown>, depth: number, maxDepth: number, names: boolean, indent: string, lines: string[], context: ArgumentContext): void {
   const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
   const required = new Set(Array.isArray(schema.required) ? schema.required as string[] : []);
+  const deprecated: string[] = [];
   for (const [name, child] of Object.entries(properties)) {
     if (!child || typeof child !== "object") continue;
+    if (depth > 0 && isDeprecatedSchema(child) && !required.has(name)) {
+      deprecated.push(name);
+      continue;
+    }
     const description = argumentProse(child.description);
     const extras = [
       ...(child.default !== undefined && !/\bdefault\b/i.test(description) ? ["default " + JSON.stringify(child.default)] : []),
@@ -1906,10 +2268,16 @@ function referenceArgumentLines(schema: Record<string, unknown>, depth: number, 
       continue;
     }
     if (!names) continue;
-    const keys = Object.keys(nested.properties as object);
+    const fields = nested.properties as Record<string, unknown>;
+    // A deprecated field the API still requires keeps its name here.
+    const nestedRequired = new Set(Array.isArray(nested.required) ? nested.required as string[] : []);
+    const keys = Object.keys(fields).filter((key) => !isDeprecatedSchema(fields[key]) || nestedRequired.has(key));
+    const obsolete = Object.keys(fields).length - keys.length;
     // Field types (and any cut names) are one path lookup away.
-    lines.push(indent + "  fields: " + keys.slice(0, 40).join(", ") + (keys.length > 40 ? ", … " + (keys.length - 40) + " more: read_docs " + JSON.stringify({ page: context.tool, path: path.join(".") }) + " lists all" : ""));
+    lines.push(indent + "  fields: " + keys.slice(0, 40).join(", ") + (keys.length > 40 ? ", … " + (keys.length - 40) + " more: read_docs " + JSON.stringify({ page: context.tool, path: path.join(".") }) + " lists all" : "")
+      + (obsolete > 0 ? " (and " + obsolete + " deprecated)" : ""));
   }
+  if (deprecated.length > 0) lines.push(indent + "deprecated, avoid: " + deprecated.slice(0, 40).join(", ") + (deprecated.length > 40 ? ", … " + (deprecated.length - 40) + " more" : ""));
 }
 
 /** A result's shape in one line: keys and types, one level into objects. */
@@ -1952,7 +2320,7 @@ export function referenceText(op: OpLike, options: { schema?: boolean; types?: I
     ...(op.summary ? [op.summary] : []),
     ...(op.description && op.description.trim() !== op.summary?.trim() ? ["", op.description.trim()] : []),
     "",
-    "Safety: " + safety + (safety === "destructive" ? " (execute requires confirm: true)" : ""),
+    "Safety: " + safety + (requiresConfirmation(op) ? " (execute requires confirm: true)" : ""),
     ...(op.auth ? ["Authentication: " + (op.authNotDeclared ? "not declared by the API Spec" : op.auth)] : []),
     ...(requiredScopes(op.security).length ? ["Required OAuth scopes: " + requiredScopes(op.security).join(", ")] : []),
   ];
@@ -2073,7 +2441,7 @@ function docsPathOutcome(source: DocsSource, root: { tool: string; inputSchema: 
   const found = argumentPathText(source.inputTypes, root, path, readDocsTypeHint);
   if (found.ok) return { text: docsPartFor({ page, path }, found.text, offset), isError: false };
   const structured = {
-    error: "NotFoundError", code: "NOT_FOUND", message: found.message,
+    error: "NotFoundError", category: "NOT_FOUND", message: found.message,
     ...(found.available.length > 0 ? { available: found.available } : {}),
     next_steps: [found.available.length > 0 ? "Pass one of the available fields as the next path segment." : "read_docs " + JSON.stringify({ page }) + " lists the arguments."],
   };
@@ -2118,7 +2486,7 @@ export async function callSharedTool(
   runOperation: (op: OpLike, args: Record<string, unknown>) => Promise<ToolOutcome>,
 ): Promise<ToolOutcome | undefined> {
   if (name === "search_docs") {
-    if (typeof args.query !== "string") return argumentsError({ tool: name }, [{ code: "MISSING_ARGUMENT", argument: "query", message: "search_docs requires a query string." }]);
+    if (typeof args.query !== "string") return argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "query", message: "search_docs requires a query string." }]);
     const page = typeof args.page === "number" ? args.page : typeof args.page === "string" && /^\d+$/.test(args.page) ? Number(args.page) : 1;
     return docsSearch(source, args.query, page);
   }
@@ -2130,16 +2498,16 @@ export async function callSharedTool(
       if (hidden) return hiddenOutcome(hidden);
     }
     const path = typeof args.path === "string" ? args.path : undefined;
-    return typeof args.page === "string" ? docsRead(source, args.page, offset, { schema, path }) : argumentsError({ tool: name }, [{ code: "MISSING_ARGUMENT", argument: "page", message: "read_docs requires a page string." }]);
+    return typeof args.page === "string" ? docsRead(source, args.page, offset, { schema, path }) : argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "page", message: "read_docs requires a page string." }]);
   }
   if (name === "execute") {
-    if (typeof args.operation !== "string") return argumentsError({ tool: name }, [{ code: "MISSING_ARGUMENT", argument: "operation", message: "execute requires an operation name." }]);
+    if (typeof args.operation !== "string") return argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "operation", message: "execute requires an operation name." }]);
     // Operation arguments (fields included) belong inside arguments; a
     // stray top-level key would otherwise be ignored without a word.
     const stray = Object.keys(args).filter((key) => !EXECUTE_KEYS.includes(key) && args[key] !== undefined);
     if (stray.length > 0) {
       return argumentsError({ tool: name }, stray.map((key) => ({
-        code: "UNKNOWN_ARGUMENT" as const,
+        category: "UNKNOWN_ARGUMENT" as const,
         argument: key,
         message: "Unknown argument \"" + key + "\" to execute, which takes " + EXECUTE_KEYS.join(", ") + ". Put operation arguments, including fields, inside arguments: {\"operation\": \"" + args.operation + "\", \"arguments\": {\"" + key + "\": …}}.",
       })));
@@ -2157,17 +2525,24 @@ export async function callSharedTool(
         [...(suggestions.length > 0 ? ["read_docs {\"page\": \"" + suggestions[0] + "\"} gives its arguments."] : []), "search_docs finds operations by name, path or description."],
       );
     }
-    if (operationSafety(target) === "destructive" && args.confirm !== true) {
+    // Some clients send nested objects as JSON text; read one back rather
+    // than run the operation with no arguments.
+    let opArgs: unknown = args.arguments ?? {};
+    if (typeof opArgs === "string") {
+      try { opArgs = JSON.parse(opArgs); } catch { /* reported below */ }
+    }
+    if (opArgs === null || typeof opArgs !== "object" || Array.isArray(opArgs)) {
+      return argumentsError({ tool: name }, [{ category: "INVALID_ARGUMENT", argument: "arguments", message: "arguments must be an object of operation arguments, such as {\"operation\": \"" + target.tool + "\", \"arguments\": {…}}; got " + (Array.isArray(opArgs) ? "an array" : typeof args.arguments === "string" ? "a string that is not a JSON object" : JSON.stringify(opArgs)) + "." }]);
+    }
+    if (requiresConfirmation(target) && args.confirm !== true && args.confirm !== "true") {
+      const destructive = operationSafety(target) === "destructive";
       return textError(
-        "The destructive operation " + target.tool + " requires explicit confirmation.",
+        "The " + (destructive ? "destructive " : "") + "operation " + target.tool + " requires explicit confirmation.",
         "CONFIRMATION_REQUIRED",
-        ["Review read_docs " + target.tool + ", then retry execute with confirm: true if the destructive effect is intended."],
+        ["Review read_docs " + target.tool + ", then retry execute with confirm: true if the " + (destructive ? "destructive " : "") + "effect is intended."],
       );
     }
-    const opArgs = args.arguments !== null && typeof args.arguments === "object" && !Array.isArray(args.arguments)
-      ? (args.arguments as Record<string, unknown>)
-      : {};
-    return runOperation(target, opArgs);
+    return runOperation(target, opArgs as Record<string, unknown>);
   }
   // An operation tool the server's switches hide (operations mode).
   const hidden = source.ops.some((op) => op.tool === name) ? undefined : (source.hiddenOps ?? []).find((h) => h.op.tool === name);
@@ -2177,4 +2552,13 @@ export async function callSharedTool(
 /** Every OAuth scope an operation's security requirements name, in order. */
 export function requiredScopes(security: Record<string, string[]>[] | undefined): string[] {
   return [...new Set((security ?? []).flatMap((requirement) => Object.values(requirement).flat()))];
+}
+
+/** The OAuth scopes of the security requirement a request sends: the first,
+ * in spec order as the SDKs select it, whose schemes all have a credential,
+ * so an API key sent in place of an OAuth token names none. Without the
+ * supplied schemes, or with no complete requirement, every requirement's. */
+export function sentScopes(security: Record<string, string[]>[] | undefined, supplied: ReadonlySet<string> | undefined): string[] {
+  const sent = supplied && (security ?? []).find((requirement) => Object.keys(requirement).length > 0 && Object.keys(requirement).every((name) => supplied.has(name)));
+  return sent ? requiredScopes([sent]) : requiredScopes(security);
 }

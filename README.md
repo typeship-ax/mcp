@@ -2,21 +2,23 @@
 
 MCP server for the Typeship API. [API reference](./api.md)
 
-Resolve an OpenAPI or GraphQL Spec, diagnose it, and keep every selected CLI, MCP, and SDK Target current.
+Resolve an OpenAPI or GraphQL Spec and keep every selected CLI, MCP, and SDK Target current.
 
 ## Installation
 
 MCP clients start the server with `npx`, so it needs no separate installation (see [Connect an MCP client](#connect-an-mcp-client)). To install the `typeship-mcp` command globally instead:
 
 ```sh
-npm install --global @typeship-ax/mcp@0.23.0
+npm install --global @typeship-ax/mcp
 ```
 
-Requires Node.js 20+.
+Requires Node.js 22+.
 
 ## Connect an MCP client
 
-Provide `TYPESHIP_TOKEN` through the MCP client's environment or secret settings. Keep credential values out of URLs and command arguments.
+Provide `TYPESHIP_API_KEY` through the MCP client's environment or secret settings. Keep credential values out of URLs and command arguments.
+
+Set `TYPESHIP_HEADERS` to newline-separated `Name: value` entries when the API needs custom headers.
 
 ### Local
 
@@ -58,14 +60,14 @@ Add a server entry to your client's MCP configuration. For Cursor, merge it into
         "typeship-mcp"
       ],
       "env": {
-        "TYPESHIP_TOKEN": "replace-with-your-credential"
+        "TYPESHIP_API_KEY": "replace-with-your-credential"
       }
     }
   }
 }
 ```
 
-Replace the credential placeholder using the MCP client's secret storage when it has one. The server reads `TYPESHIP_TOKEN` from its environment; credentials never belong in command arguments.
+Replace the credential placeholder using the MCP client's secret storage when it has one. The server reads `TYPESHIP_API_KEY` from its environment; credentials never belong in command arguments.
 
 The server supports MCP `2025-11-25` and `2026-07-28` and picks the version automatically, so clients need no protocol settings. After registering it with Claude Code, `claude mcp list` shows the connection.
 
@@ -76,5 +78,9 @@ The server runs over stdio with no runtime dependencies and exposes a compact di
 Tool input schemas come from the OpenAPI spec, so agents see real parameter types and required fields. Arguments are checked before anything reaches the API (unknown or mistyped ones come back as one `isError` result, nothing is dropped), every tool takes `fields` to keep only the result keys it needs, and errors carry a stable `code` and `next_steps`.
 
 Add `--read-only` to `args` (or set `TYPESHIP_MCP_READ_ONLY=1`) for a server that cannot write, `--tools projects,specs` (or `TYPESHIP_MCP_TOOLS`) to expose a subset, and `TYPESHIP_MCP_MAX_RESULT_CHARS` to change the result size cap (64,000).
+
+## Versioning
+
+Releases follow [semantic versioning](https://semver.org/). Until 1.0.0, a minor release can change the public API, so depend on a single minor version.
 
 Generated from the OpenAPI spec by [Typeship](https://typeship.dev).
