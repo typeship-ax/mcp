@@ -26,7 +26,7 @@ import { asApiResult, mediaTypeForPath, withoutEnvironmentCredentials, withWireN
 import { GLOBALS, INPUT_TYPES, OMITTED_OPS, OPS, RESPONSE_SCHEMAS, buildArgs, type OpSpec } from "./ops.js";
 import {
   DEFAULT_MAX_RESULT_CHARS, SUPPORTED_PROTOCOL_VERSIONS, McpAccountLinkRequired, argumentsError, asJsonRpc, binaryOutcome, callSharedTool, checkRequestHeaders,
-  createStdioRpcHandler, dataOutcome, errorOutcome, handleRpc, hiddenOperations, isRpcOutcome, pageOutcome, parseIncludeList, prepareCall, resolveReferences, serverInstructions,
+  createStdioRpcHandler, dataOutcome, directConfirmationPrompt, errorOutcome, handleRpc, hiddenOperations, isRpcOutcome, pageOutcome, parseIncludeList, prepareCall, resolveReferences, serverInstructions,
   requiredScopes, sentScopes, takeCancelled, textError, toolDefinitions, unmatchedIncludes, unsupportedAuthOutcome, visibleOps,
   type ArgumentIssue, type DocsSource, type McpServer, type OpLike, type RpcOutcome, type ToolOutcome,
 } from "./mcp-protocol.js";
@@ -445,6 +445,7 @@ function serverFor(remote?: RemoteContext): McpServer {
       const op = operations.find((o) => o.tool === name);
       return op ? callOperation(op as OpSpec, args, remote) : undefined;
     },
+    confirmationPrompt: (name) => directConfirmationPrompt(operations, TOOL_MODE, name),
   };
 }
 

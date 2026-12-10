@@ -10,10 +10,18 @@
 - `specs.list()`: GET `/specs`
 - `specRevisions.files.list()`: GET `/spec-revisions/{spec_revision_id}/files`
 - `generations.files.list()`: GET `/generations/{generation_id}/files`
+- `authenticationChecks.list()`: GET `/authentication-checks`
+- `authenticationChecks.create()`: POST `/authentication-checks`
+- `authenticationChecks.get()`: GET `/authentication-checks/{authentication_check_id}`
+- `hostedOrigins.list()`: GET `/hosted-origins`
+- `hostedOrigins.get()`: GET `/hosted-origins/{hosted_origin_id}`
+- `hostedOrigins.verify()`: POST `/hosted-origins/{hosted_origin_id}/verify`
 - `drafts.files.list()`: GET `/drafts/{draft_id}/files`
 - `packages.create()`: POST `/packages`
 - `packages.get()`: GET `/packages/{package_id}`
 - `packages.files.list()`: GET `/packages/{package_id}/files`
+- `repositories.list()`: GET `/repositories`
+- `apiKeys.create()`: POST `/api-keys`
 
 ### Removed (breaking)
 - `specRevisions.listFiles()`: GET `/spec-revisions/{spec_revision_id}/files`
@@ -75,6 +83,7 @@
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
   - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
+  - `return-type-changed`: response.icon\_url added: string \| null \(required\)
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 400 intersection added: ResponseMetadata
@@ -156,6 +165,7 @@
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
   - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
+  - `return-type-changed`: response.icon\_url added: string \| null \(required\)
   - **breaking** `error-added`: 400: BadRequestError
   - `error-schema-changed`: error 401 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 401 intersection added: ResponseMetadata
@@ -212,6 +222,7 @@
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
   - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
+  - `return-type-changed`: response.icon\_url added: string \| null \(required\)
   - `error-schema-changed`: error 400 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 400 intersection added: ResponseMetadata
   - **breaking** `error-schema-changed`: error 400.errors removed \(was ErrorDetail\[\]\)
@@ -296,7 +307,8 @@
   - **breaking** `error-schema-changed`: error 502.errors removed \(was ErrorDetail\[\]\)
   - **breaking** `error-schema-changed`: error 502.request\_id removed \(was RequestId\)
 - `projects.generate()`
-  - `return-type-changed`: response intersection added: \{ object: ListObject; data: Generation\[\]; /\*\* Always fals...
+  - **breaking** `return-type-changed`: response type changed: GenerationBatch -&gt; GenerationList
+  - `return-type-changed`: response intersection added: \{ object: ListObject; data: Generation\[\]; /\*\* Whether ano...
   - `return-type-changed`: response intersection added: ResponseMetadata
   - **breaking** `return-type-changed`: response.data removed \(was Generation\[\]\)
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
@@ -345,7 +357,9 @@
   - **breaking** `error-schema-changed`: error 502.errors removed \(was ErrorDetail\[\]\)
   - **breaking** `error-schema-changed`: error 502.request\_id removed \(was RequestId\)
 - `specs.get()`
+  - `param-added`: request parameter.include added: Array&lt;"authentication"&gt; \(optional\)
   - **breaking** `return-type-changed`: response type changed: Spec -&gt; SpecResponse
+  - `return-type-changed`: response intersection added: \{ authentication?: SpecAuthentication; \}
   - `return-type-changed`: response intersection added: ResponseMetadata
   - `return-type-changed`: response intersection added: Spec
   - **breaking** `return-type-changed`: response.created\_at removed \(was string\)
@@ -360,6 +374,7 @@
   - **breaking** `return-type-changed`: response.revision\_latest\_id removed \(was SpecRevisionId \| null\)
   - **breaking** `return-type-changed`: response.source removed \(was SpecSource\)
   - **breaking** `return-type-changed`: response.updated\_at removed \(was string\)
+  - `documentation-changed`: summary or description changed
   - **breaking** `error-added`: 400: BadRequestError
   - `error-schema-changed`: error 401 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 401 intersection added: ResponseMetadata
@@ -604,6 +619,7 @@
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
   - `return-type-changed`: response.type enum value removed: "go\_cli"
   - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
+  - `return-type-changed`: response intersection added: \{ authentication?: TargetAuthentication; \}
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 400 intersection added: ResponseMetadata
@@ -676,6 +692,7 @@
   - **breaking** `error-schema-changed`: error 500.errors removed \(was ErrorDetail\[\]\)
   - **breaking** `error-schema-changed`: error 500.request\_id removed \(was RequestId\)
 - `targets.get()`
+  - `param-added`: request parameter.include added: Array&lt;"authentication"&gt; \(optional\)
   - **breaking** `return-type-changed`: response.checks type changed: TargetChecksResponse -&gt; TargetChecks
   - **breaking** `return-type-changed`: response.config.auth.environments.\* type changed: TargetAuthenticationEnvironmentResponse -&gt; TargetAuthenticationEnvironment
   - **breaking** `return-type-changed`: response.config.cli.update\_notice removed \(was boolean\)
@@ -698,6 +715,8 @@
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
   - `return-type-changed`: response.type enum value removed: "go\_cli"
   - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
+  - `return-type-changed`: response intersection added: \{ authentication?: TargetAuthentication; \}
+  - `documentation-changed`: summary or description changed
   - **breaking** `error-added`: 400: BadRequestError
   - `error-schema-changed`: error 401 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 401 intersection added: ResponseMetadata
@@ -755,6 +774,7 @@
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
   - `return-type-changed`: response.type enum value removed: "go\_cli"
   - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
+  - `return-type-changed`: response intersection added: \{ authentication?: TargetAuthentication; \}
   - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 400 intersection added: ResponseMetadata
@@ -807,6 +827,7 @@
   - **breaking** `return-type-changed`: response.id removed \(was TargetId\)
   - **breaking** `return-type-changed`: response.object removed \(was "target" \| \(string &amp; \{\}\)\)
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
+  - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 400 intersection added: ResponseMetadata
   - **breaking** `error-schema-changed`: error 400.errors removed \(was ErrorDetail\[\]\)
@@ -839,6 +860,7 @@
   - `error-schema-changed`: error 500 intersection added: ResponseMetadata
   - **breaking** `error-schema-changed`: error 500.errors removed \(was ErrorDetail\[\]\)
   - **breaking** `error-schema-changed`: error 500.request\_id removed \(was RequestId\)
+  - **breaking** `error-added`: 502: BadGatewayError
 - `targets.adopt()`
   - **breaking** `return-type-changed`: response.approvals\[\].approved\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.approvals\[\].approved\_sha type changed: string -&gt; GitSha
@@ -852,7 +874,8 @@
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.import\_provenance.imported\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].created\_at type changed: string -&gt; Date
-  - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator", "resource\_has\_dependencies"
+  - **breaking** `return-type-changed`: response.publications\[\].errors\[\].code enum values added: "credential\_unsupported", "origin\_unreachable", "relay\_session\_full"
   - **breaking** `return-type-changed`: response.publications\[\].finished\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].started\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].updated\_at type changed: string -&gt; Date
@@ -1127,9 +1150,12 @@
   - `return-type-changed`: response.coverage.omitted\_count added: number \(required\)
   - `return-type-changed`: response.coverage.total\_count added: number \(required\)
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
-  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator", "resource\_has\_dependencies"
+  - **breaking** `return-type-changed`: response.errors\[\].code enum values added: "credential\_unsupported", "origin\_unreachable", "relay\_session\_full"
   - `return-type-changed`: response.type enum value removed: "go\_cli"
   - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
+  - `return-type-changed`: response.client\_name added: string \| null \(required\)
+  - `return-type-changed`: response.spec added: SpecSummary \| null \(required\)
   - **breaking** `error-added`: 400: BadRequestError
   - `error-schema-changed`: error 401 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 401 intersection added: ResponseMetadata
@@ -1153,6 +1179,7 @@
   - **breaking** `error-schema-changed`: error 500.request\_id removed \(was RequestId\)
 - `generations.list()`
   - `param-added`: request parameter.type added: TargetType \(optional\)
+  - `param-added`: request parameter.trigger added: GenerationTrigger \(optional\)
   - `return-type-changed`: response intersection added: \{ object: ListObject; data: Generation\[\]; /\*\* Whether ano...
   - `return-type-changed`: response intersection added: ResponseMetadata
   - **breaking** `return-type-changed`: response.data removed \(was Generation\[\]\)
@@ -1229,7 +1256,8 @@
   - **breaking** `return-type-changed`: response.conflicts removed \(was DraftConflicts \| null\)
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.customized\_files removed \(was number \| null\)
-  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator", "resource\_has\_dependencies"
+  - **breaking** `return-type-changed`: response.errors\[\].code enum values added: "credential\_unsupported", "origin\_unreachable", "relay\_session\_full"
   - **breaking** `return-type-changed`: response.head\_sha variant added: GitSha
   - **breaking** `return-type-changed`: response.head\_sha variant added: null
   - **breaking** `return-type-changed`: response.history\_recovery.default\_sha type changed: string -&gt; GitSha
@@ -1243,7 +1271,10 @@
   - **breaking** `return-type-changed`: response.version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.conflict\_count added: number \(required\)
   - `return-type-changed`: response.conflict\_decided\_count added: number \(required\)
+  - `return-type-changed`: response.customization added: DraftCustomization \| null \(required\)
   - `return-type-changed`: response.customized\_file\_count added: number \| null \(required\)
+  - `return-type-changed`: response.release\_required added: boolean \(required\)
+  - `return-type-changed`: response.summary added: string \| null \(required\)
   - `return-type-changed`: response.version\_bump\_required added: \("major" \| "minor" \| "patch" \| null\) \| \(string &amp; \{\}\) \| null \(required\)
   - `return-type-changed`: response.version\_correct added: boolean \| null \(required\)
   - `return-type-changed`: response.version\_previous added: string \| null \(required\)
@@ -1279,7 +1310,8 @@
   - **breaking** `return-type-changed`: response.conflicts removed \(was DraftConflicts \| null\)
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.customized\_files removed \(was number \| null\)
-  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator", "resource\_has\_dependencies"
+  - **breaking** `return-type-changed`: response.errors\[\].code enum values added: "credential\_unsupported", "origin\_unreachable", "relay\_session\_full"
   - **breaking** `return-type-changed`: response.head\_sha variant added: GitSha
   - **breaking** `return-type-changed`: response.head\_sha variant added: null
   - **breaking** `return-type-changed`: response.history\_recovery.default\_sha type changed: string -&gt; GitSha
@@ -1293,7 +1325,10 @@
   - **breaking** `return-type-changed`: response.version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.conflict\_count added: number \(required\)
   - `return-type-changed`: response.conflict\_decided\_count added: number \(required\)
+  - `return-type-changed`: response.customization added: DraftCustomization \| null \(required\)
   - `return-type-changed`: response.customized\_file\_count added: number \| null \(required\)
+  - `return-type-changed`: response.release\_required added: boolean \(required\)
+  - `return-type-changed`: response.summary added: string \| null \(required\)
   - `return-type-changed`: response.version\_bump\_required added: \("major" \| "minor" \| "patch" \| null\) \| \(string &amp; \{\}\) \| null \(required\)
   - `return-type-changed`: response.version\_correct added: boolean \| null \(required\)
   - `return-type-changed`: response.version\_previous added: string \| null \(required\)
@@ -1355,7 +1390,8 @@
   - **breaking** `return-type-changed`: response.conflicts removed \(was DraftConflicts \| null\)
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.customized\_files removed \(was number \| null\)
-  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator", "resource\_has\_dependencies"
+  - **breaking** `return-type-changed`: response.errors\[\].code enum values added: "credential\_unsupported", "origin\_unreachable", "relay\_session\_full"
   - **breaking** `return-type-changed`: response.head\_sha variant added: GitSha
   - **breaking** `return-type-changed`: response.head\_sha variant added: null
   - **breaking** `return-type-changed`: response.history\_recovery.default\_sha type changed: string -&gt; GitSha
@@ -1369,7 +1405,10 @@
   - **breaking** `return-type-changed`: response.version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.conflict\_count added: number \(required\)
   - `return-type-changed`: response.conflict\_decided\_count added: number \(required\)
+  - `return-type-changed`: response.customization added: DraftCustomization \| null \(required\)
   - `return-type-changed`: response.customized\_file\_count added: number \| null \(required\)
+  - `return-type-changed`: response.release\_required added: boolean \(required\)
+  - `return-type-changed`: response.summary added: string \| null \(required\)
   - `return-type-changed`: response.version\_bump\_required added: \("major" \| "minor" \| "patch" \| null\) \| \(string &amp; \{\}\) \| null \(required\)
   - `return-type-changed`: response.version\_correct added: boolean \| null \(required\)
   - `return-type-changed`: response.version\_previous added: string \| null \(required\)
@@ -1414,7 +1453,8 @@
   - **breaking** `return-type-changed`: response.conflicts removed \(was DraftConflicts \| null\)
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.customized\_files removed \(was number \| null\)
-  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - `return-type-changed`: response.errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator", "resource\_has\_dependencies"
+  - **breaking** `return-type-changed`: response.errors\[\].code enum values added: "credential\_unsupported", "origin\_unreachable", "relay\_session\_full"
   - **breaking** `return-type-changed`: response.head\_sha variant added: GitSha
   - **breaking** `return-type-changed`: response.head\_sha variant added: null
   - **breaking** `return-type-changed`: response.history\_recovery.default\_sha type changed: string -&gt; GitSha
@@ -1428,7 +1468,10 @@
   - **breaking** `return-type-changed`: response.version removed \(was DraftVersion \| null\)
   - `return-type-changed`: response.conflict\_count added: number \(required\)
   - `return-type-changed`: response.conflict\_decided\_count added: number \(required\)
+  - `return-type-changed`: response.customization added: DraftCustomization \| null \(required\)
   - `return-type-changed`: response.customized\_file\_count added: number \| null \(required\)
+  - `return-type-changed`: response.release\_required added: boolean \(required\)
+  - `return-type-changed`: response.summary added: string \| null \(required\)
   - `return-type-changed`: response.version\_bump\_required added: \("major" \| "minor" \| "patch" \| null\) \| \(string &amp; \{\}\) \| null \(required\)
   - `return-type-changed`: response.version\_correct added: boolean \| null \(required\)
   - `return-type-changed`: response.version\_previous added: string \| null \(required\)
@@ -1508,7 +1551,8 @@
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.import\_provenance.imported\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].created\_at type changed: string -&gt; Date
-  - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator", "resource\_has\_dependencies"
+  - **breaking** `return-type-changed`: response.publications\[\].errors\[\].code enum values added: "credential\_unsupported", "origin\_unreachable", "relay\_session\_full"
   - **breaking** `return-type-changed`: response.publications\[\].finished\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].started\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].updated\_at type changed: string -&gt; Date
@@ -1549,7 +1593,8 @@
   - **breaking** `return-type-changed`: response.created\_at type changed: string -&gt; Date
   - **breaking** `return-type-changed`: response.import\_provenance.imported\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].created\_at type changed: string -&gt; Date
-  - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator"
+  - `return-type-changed`: response.publications\[\].errors\[\].code enum values removed: "dependency\_cross\_lineage", "dependency\_cross\_project", "dependency\_cycle", "dependency\_disabled", "dependency\_missing", "dependency\_module\_path\_missing", "dependency\_not\_found", "dependency\_revision\_mismatch", "dependency\_self", "dependency\_unreleased", "dependency\_wrong\_generator", "resource\_has\_dependencies"
+  - **breaking** `return-type-changed`: response.publications\[\].errors\[\].code enum values added: "credential\_unsupported", "origin\_unreachable", "relay\_session\_full"
   - **breaking** `return-type-changed`: response.publications\[\].finished\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].started\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.publications\[\].updated\_at type changed: string -&gt; Date
@@ -1680,6 +1725,7 @@
   - **breaking** `return-type-changed`: response.next\_cursor removed \(was string \| null\)
   - **breaking** `return-type-changed`: response.object removed \(was ListObject\)
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
+  - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 400 intersection added: ResponseMetadata
   - **breaking** `error-schema-changed`: error 400.errors removed \(was ErrorDetail\[\]\)
@@ -1731,6 +1777,7 @@
   - **breaking** `return-type-changed`: response.last\_used\_at type changed: string \| null -&gt; Date \| null
   - **breaking** `return-type-changed`: response.request\_id removed \(was RequestId\)
   - **breaking** `return-type-changed`: response.updated\_at type changed: string -&gt; Date
+  - `documentation-changed`: summary or description changed
   - `error-schema-changed`: error 400 intersection added: \{ errors: ErrorDetail\[\]; \}
   - `error-schema-changed`: error 400 intersection added: ResponseMetadata
   - **breaking** `error-schema-changed`: error 400.errors removed \(was ErrorDetail\[\]\)

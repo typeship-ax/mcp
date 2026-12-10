@@ -1048,6 +1048,14 @@ Output schema:
       "pattern": "^spec_[a-z0-9]{16}$",
       "type": "string"
     },
+    "icon_url": {
+      "format": "uri",
+      "description": "An image that identifies the Project, taken from its Spec source: the GitHub owner's avatar or the…",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "auto_generate": {
       "description": "Regenerate when the Spec or saved configuration changes.",
       "type": "boolean"
@@ -1236,6 +1244,14 @@ Output schema:
             ],
             "pattern": "^spec_[a-z0-9]{16}$",
             "type": "string"
+          },
+          "icon_url": {
+            "format": "uri",
+            "description": "An image that identifies the Project, taken from its Spec source: the GitHub owner's avatar or the Spec site's favicon. Typeship does not host the image. Null when the source has none.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "auto_generate": {
             "description": "Regenerate when the Spec or saved configuration changes. Enabled by default for new Projects. Set false to generate only when requested.",
@@ -1431,6 +1447,14 @@ Output schema:
       ],
       "pattern": "^spec_[a-z0-9]{16}$",
       "type": "string"
+    },
+    "icon_url": {
+      "format": "uri",
+      "description": "An image that identifies the Project, taken from its Spec source: the GitHub owner's avatar or the…",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "auto_generate": {
       "description": "Regenerate when the Spec or saved configuration changes.",
@@ -2101,6 +2125,14 @@ Output schema:
       "pattern": "^spec_[a-z0-9]{16}$",
       "type": "string"
     },
+    "icon_url": {
+      "format": "uri",
+      "description": "An image that identifies the Project, taken from its Spec source: the GitHub owner's avatar or the…",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "auto_generate": {
       "description": "Regenerate when the Spec or saved configuration changes.",
       "type": "boolean"
@@ -2373,7 +2405,6 @@ Output schema:
 
 ```json
 {
-  "description": "One Generation per selected Target, as one complete list with no further pages. Retrieve each Generation for current status and generated files.",
   "properties": {
     "object": {
       "const": "list",
@@ -2470,11 +2501,30 @@ Output schema:
               "null"
             ]
           },
+          "client_name": {
+            "description": "The class or constructor a customer imports from the generated package; null until generation has finished.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "version": {
             "description": "Package version; null until known.",
             "type": [
               "string",
               "null"
+            ]
+          },
+          "spec": {
+            "description": "What Typeship read from the Spec Revision; null until generation has finished.",
+            "anyOf": [
+              {
+                "description": "What Typeship read from the Spec a Package or Generation was generated from.",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "warnings": {
@@ -2527,11 +2577,11 @@ Output schema:
       "type": "array"
     },
     "has_more": {
-      "description": "Always false; the batch is one complete list.",
+      "description": "Whether another page is available after this one.",
       "type": "boolean"
     },
     "next_cursor": {
-      "description": "Always null; the batch has no further pages.",
+      "description": "Pass this value as cursor to retrieve the next page; null on the last page.",
       "type": [
         "string",
         "null"
@@ -2665,6 +2715,7 @@ Output schema:
                     "type": "string"
                   },
                   "repository": {
+                    "description": "getSpec adds status, issues, and last_event, which it checks with the repository provider on each request. listSpecs omits them.",
                     "type": "object"
                   }
                 },
@@ -2844,6 +2895,10 @@ Get a Spec
 
 Safety: **read** · Authentication: **required**
 
+For a repository source, the response checks the repository with GitHub and reports `source.repository.status`, `issues`, and `last_event`, so an `action_required` source says what to fix.
+
+Request what Typeship read about authentication from the latest revision with `include=authentication`.
+
 Input schema:
 
 ```json
@@ -2857,6 +2912,17 @@ Input schema:
       ],
       "pattern": "^spec_[a-z0-9]{16}$",
       "type": "string"
+    },
+    "include": {
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "authentication"
+        ],
+        "type": "string"
+      },
+      "type": "array",
+      "description": "Add related data to the response, comma-separated. authentication adds authentication, what Typeship read about authentication from the latest revision."
     },
     "fields": {
       "type": "array",
@@ -2921,19 +2987,6 @@ Output schema:
               "type": "string"
             },
             "url": {
-              "properties": {
-                "href": {
-                  "format": "uri",
-                  "description": "URL fetched for every generation.",
-                  "maxLength": 2048,
-                  "pattern": "^https?://",
-                  "type": "string"
-                },
-                "headers_configured": {
-                  "description": "Whether Typeship has stored write-only request headers for this URL.",
-                  "type": "boolean"
-                }
-              },
               "type": "object"
             }
           },
@@ -2946,30 +2999,7 @@ Output schema:
               "type": "string"
             },
             "repository": {
-              "properties": {
-                "provider": {
-                  "enum": [
-                    "github"
-                  ],
-                  "description": "GitHub is the only launch provider; the field is stable for future adapters.",
-                  "type": "string"
-                },
-                "identifier": {
-                  "description": "Provider-native repository identity, opaque outside its adapter.",
-                  "examples": [
-                    "parcel-example/api"
-                  ],
-                  "maxLength": 512,
-                  "type": "string"
-                },
-                "path": {
-                  "description": "Repository-relative Spec entrypoint.",
-                  "minLength": 1,
-                  "maxLength": 4096,
-                  "pattern": "^(?!/)(?!.*\\.\\.).+$",
-                  "type": "string"
-                }
-              },
+              "description": "getSpec adds status, issues, and last_event, which it checks with the repository provider on each r…",
               "type": "object"
             }
           },
@@ -2990,7 +3020,7 @@ Output schema:
     },
     "patches": {
       "items": {
-        "description": "A fix applied to the resolved Spec before generation. Paths are JSON\nPointers into the document. A patch whose target no longer exists is\nskipped and reported as a warning on the generation, never silently.",
+        "description": "A fix applied to the resolved Spec before generation.",
         "examples": [
           {
             "op": "remove",
@@ -3008,7 +3038,7 @@ Output schema:
             "type": "string"
           },
           "path": {
-            "description": "JSON-Pointer-style path. Pattern segments enable bulk fixes:\n* (any child), ** (any depth), [key=value] (filter), e.g.\n/paths/**/parameters/[name=account_id]/schema/type. Renaming a\nschema under /components/schemas also rewrites its $refs.",
+            "description": "JSON-Pointer-style path.",
             "type": "string"
           },
           "value": {
@@ -3035,19 +3065,16 @@ Output schema:
     "graphql": {
       "anyOf": [
         {
-          "description": "What a GraphQL schema cannot say about itself. Ignored for OpenAPI specs.",
+          "description": "What a GraphQL schema cannot say about itself.",
           "properties": {
             "endpoint": {
               "format": "uri",
-              "description": "The URL every request is POSTed to; the generated client's default baseUrl. Defaults to the URL the schema was fetched from. Without either, baseUrl is a required client option.",
+              "description": "The URL every request is POSTed to; the generated client's default baseUrl.",
               "type": "string"
             },
             "environments": {
-              "description": "Named endpoints (sandbox, production). Each becomes a client environment; the first is the default unless endpoint is set.",
+              "description": "Named endpoints (sandbox, production).",
               "maxItems": 10,
-              "items": {
-                "type": "object"
-              },
               "type": "array"
             },
             "auth": {
@@ -3059,45 +3086,31 @@ Output schema:
                 "api_key_or_bearer",
                 "none"
               ],
-              "description": "How requests authenticate. bearer sends Authorization: Bearer; basic is for key-pair APIs (public key as username, private key as password); basic_api_key sends one API key as the Basic-auth username with an empty password; api_key sends a header named by api_key_header; api_key_or_bearer sends a key in api_key_header (Authorization for a raw key) and also accepts an OAuth access token as Authorization: Bearer; none generates no auth option.",
+              "description": "How requests authenticate.",
               "default": "bearer",
               "type": "string"
             },
             "api_key_header": {
-              "description": "Header carrying the key when auth is api_key or api_key_or_bearer. Required for those modes; Typeship does not invent a vendor-specific header name.",
+              "description": "Header carrying the key when auth is api_key or api_key_or_bearer.",
               "type": "string"
             },
             "title": {
-              "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient). Defaults to a name derived from the endpoint's host, else the Project's name.",
+              "description": "The API's name; drives the package and client names (\"Acme\" gives acme and AcmeClient).",
               "maxLength": 80,
               "type": "string"
             },
             "scalars": {
-              "description": "JSON representation of each custom scalar, keyed by GraphQL scalar name. Unmapped scalars generate as the language's untyped JSON value and produce a warning. Unmatched keys warn.",
-              "additionalProperties": {
-                "enum": [
-                  "string",
-                  "integer",
-                  "number",
-                  "boolean",
-                  "json"
-                ],
-                "type": "string"
-              },
+              "description": "JSON representation of each custom scalar, keyed by GraphQL scalar name.",
               "type": "object"
             },
             "error_types": {
-              "description": "Object types that report a failure when an operation's union or interface result resolves to them (errors returned as data). Replaces the default, which is every member whose name ends in Error when the result can also be something else. An empty array treats no result as a failure. Names that are not object types in the schema produce a generation warning.",
+              "description": "Object types that report a failure when an operation's union or interface result resolves to them (…",
               "maxItems": 100,
               "uniqueItems": true,
-              "items": {
-                "pattern": "^[_A-Za-z][_0-9A-Za-z]*$",
-                "type": "string"
-              },
               "type": "array"
             },
             "page_size": {
-              "description": "Page size a paginated connection call sends as first when the caller passes neither first nor last. Relay servers such as GitHub reject a connection query without one. Ignored for a connection whose first argument has a schema default.",
+              "description": "Page size a paginated connection call sends as first when the caller passes neither first nor last.",
               "default": 100,
               "minimum": 1,
               "maximum": 1000,
@@ -3141,6 +3154,86 @@ Output schema:
       ],
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
+    },
+    "authentication": {
+      "description": "What Typeship read about authentication from the Spec's latest revision, after patches.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "base_url": {
+          "format": "uri",
+          "description": "The API's default server.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environments": {
+          "description": "Servers the Spec names.",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "schemes": {
+          "description": "Security schemes, by name.",
+          "additionalProperties": {
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "oauth_defaults": {
+          "description": "OAuth endpoints the Spec declares; null when it declares none.",
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identity_operation": {
+          "description": "The zero-argument read Typeship detected as the identity read, as resource.method.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "identity_operations": {
+          "description": "Every zero-argument read that can serve as the identity read.",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "requirements": {
+          "description": "Operations grouped by the credentials they accept.",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "excluded_operation_count": {
+          "description": "Operations the generated command surface cannot represent.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
     }
   },
   "type": "object"
@@ -3160,6 +3253,7 @@ Omitted fields remain unchanged; supplied objects and arrays replace the whole f
 With Project auto_generate enabled, saving changed patches queues a Generation for each active Target. A queued or running Target reuses that Generation. An unchanged patch list does not queue generation.
 The response is the saved Spec, not a generation result. List Generations with project_id to observe automatic runs. With auto_generate disabled, call projects generate after saving patches.
 Patch-only changes keep the existing source revision. A `502 follow_up_failed` means the patches were saved but generation could not be queued. This failure is not retryable: the same Idempotency-Key replays the failure for 24 hours, and re-saving unchanged patches does not queue generation. Retrieve the Spec and call projects generate with a new Idempotency-Key.
+A GraphQL settings change also retires obsolete Draft pull requests; a `502 follow_up_failed` after one means the Spec was saved but a pull request could not be closed. Retrieve the Spec and retry the same update to finish.
 If the Spec or its Project configuration changes during validation, returns 409 resource_changed without saving the rejected update. Retrieve the current Spec and Project, reconcile your changes,
 and submit a new request with a new Idempotency-Key if using one.
 
@@ -3551,6 +3645,7 @@ Output schema:
               "type": "string"
             },
             "repository": {
+              "description": "getSpec adds status, issues, and last_event, which it checks with the repository provider on each r…",
               "properties": {
                 "provider": {
                   "enum": [
@@ -3573,6 +3668,28 @@ Output schema:
                   "maxLength": 4096,
                   "pattern": "^(?!/)(?!.*\\.\\.).+$",
                   "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "active",
+                    "action_required"
+                  ],
+                  "description": "active: Typeship can read the Spec and receive the repository's events.",
+                  "type": "string"
+                },
+                "issues": {
+                  "type": "array"
+                },
+                "last_event": {
+                  "description": "Last repository event Typeship received for this repository, if any.",
+                  "anyOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "type": "object"
@@ -3884,6 +4001,7 @@ Output schema:
               "type": "string"
             },
             "repository": {
+              "description": "getSpec adds status, issues, and last_event, which it checks with the repository provider on each r…",
               "properties": {
                 "provider": {
                   "enum": [
@@ -3906,6 +4024,28 @@ Output schema:
                   "maxLength": 4096,
                   "pattern": "^(?!/)(?!.*\\.\\.).+$",
                   "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "active",
+                    "action_required"
+                  ],
+                  "description": "active: Typeship can read the Spec and receive the repository's events.",
+                  "type": "string"
+                },
+                "issues": {
+                  "type": "array"
+                },
+                "last_event": {
+                  "description": "Last repository event Typeship received for this repository, if any.",
+                  "anyOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "type": "object"
@@ -5490,6 +5630,59 @@ Output schema:
       ],
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
+    },
+    "authentication": {
+      "description": "What an authentication check of this Target reads, for its default API.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operation": {
+          "type": "string"
+        },
+        "base_url": {
+          "format": "uri",
+          "type": "string"
+        },
+        "schemes": {
+          "description": "Security schemes a credentials check can take, by name.",
+          "additionalProperties": {
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "requirements": {
+          "description": "Alternative sets of schemes, each with its required scopes.",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "browser_login": {
+          "description": "Whether a browser check is available.",
+          "type": "boolean"
+        },
+        "cli_command": {
+          "description": "The generated CLI's command name, for browser checks.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     }
   },
   "type": "object"
@@ -5828,6 +6021,8 @@ Get a Target
 
 Safety: **read** · Authentication: **required**
 
+Request what an authentication check of this Target reads with `include=authentication`.
+
 Input schema:
 
 ```json
@@ -5841,6 +6036,17 @@ Input schema:
         "tgt_5m8q2v7k1p9d4h6c"
       ],
       "type": "string"
+    },
+    "include": {
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "authentication"
+        ],
+        "type": "string"
+      },
+      "type": "array",
+      "description": "Add related data to the response, comma-separated. authentication adds authentication, what an authentication check of the Target reads."
     },
     "fields": {
       "type": "array",
@@ -6093,6 +6299,59 @@ Output schema:
       ],
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
+    },
+    "authentication": {
+      "description": "What an authentication check of this Target reads, for its default API.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operation": {
+          "type": "string"
+        },
+        "base_url": {
+          "format": "uri",
+          "type": "string"
+        },
+        "schemes": {
+          "description": "Security schemes a credentials check can take, by name.",
+          "additionalProperties": {
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "requirements": {
+          "description": "Alternative sets of schemes, each with its required scopes.",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "browser_login": {
+          "description": "Whether a browser check is available.",
+          "type": "boolean"
+        },
+        "cli_command": {
+          "description": "The generated CLI's command name, for browser checks.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     }
   },
   "type": "object"
@@ -6860,6 +7119,59 @@ Output schema:
       ],
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
+    },
+    "authentication": {
+      "description": "What an authentication check of this Target reads, for its default API.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operation": {
+          "type": "string"
+        },
+        "base_url": {
+          "format": "uri",
+          "type": "string"
+        },
+        "schemes": {
+          "description": "Security schemes a credentials check can take, by name.",
+          "additionalProperties": {
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "requirements": {
+          "description": "Alternative sets of schemes, each with its required scopes.",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "browser_login": {
+          "description": "Whether a browser check is available.",
+          "type": "boolean"
+        },
+        "cli_command": {
+          "description": "The generated CLI's command name, for browser checks.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     }
   },
   "type": "object"
@@ -6874,8 +7186,11 @@ Delete a Target
 
 Safety: **destructive** · Needs confirmation: `confirm: true` on `execute` · Authentication: **required**
 
-Deletes a Target with no Generation history, release history, or active Draft. A `409 resource_has_dependencies` means one of those resources still depends on it. Retrieve the Target, disable it instead, or resolve the dependency before retrying.
+Permanently deletes the Target with its Deliveries, Generations, Releases, and Draft. Typeship closes the Target's open Draft pull request and stops serving its hosted MCP URL. Packages already published to a registry and code already in the repository are not changed. To pause a Target and keep it, update its status to `disabled` instead.
 
+With OAuth or a Console session, only organization admins can delete Targets; members get `403 role_insufficient`. Organization API keys can delete any Target in their organization.
+
+A `409 target_busy` means a Generation of the Target is queued or running, or another operation, such as a publication, is updating it; nothing was deleted, so retry after it finishes. If the Draft's repository was deleted or the GitHub App can no longer reach it, there is no pull request left to close, so the Draft is deleted with the Target. A `502 repository_unavailable` means GitHub failed while the repository still exists, or Typeship could not confirm it is gone, so nothing was deleted; retry. Repeating a completed deletion returns `404`.
 See [conditional writes](https://typeship.dev/docs/typeship-api#conditional-writes) for ETag and If-Match.
 
 Input schema:
@@ -8967,6 +9282,13 @@ Output schema:
         "null"
       ]
     },
+    "client_name": {
+      "description": "The class or constructor a customer imports from the generated package; null until generation has f…",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "version": {
       "description": "Package version; null until known.",
       "type": [
@@ -8974,22 +9296,20 @@ Output schema:
         "null"
       ]
     },
+    "spec": {
+      "description": "What Typeship read from the Spec Revision; null until generation has finished.",
+      "anyOf": [
+        {
+          "description": "What Typeship read from the Spec a Package or Generation was generated from.",
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "warnings": {
       "items": {
-        "properties": {
-          "code": {
-            "description": "Stable machine-readable warning code.",
-            "type": "string"
-          },
-          "message": {
-            "description": "Human-readable explanation.",
-            "type": "string"
-          },
-          "operation": {
-            "description": "METHOD/path of the affected operation, when applicable.",
-            "type": "string"
-          }
-        },
         "type": "object"
       },
       "type": "array"
@@ -8998,48 +9318,6 @@ Output schema:
       "description": "Operation coverage; null until generation has finished.",
       "anyOf": [
         {
-          "properties": {
-            "generated_count": {
-              "description": "Operations in the package.",
-              "minimum": 0,
-              "type": "integer"
-            },
-            "omitted_count": {
-              "description": "Operations left out of the package.",
-              "minimum": 0,
-              "type": "integer"
-            },
-            "total_count": {
-              "description": "Operations in the Spec.",
-              "minimum": 0,
-              "type": "integer"
-            },
-            "omitted_operations": {
-              "description": "METHOD/path identities of operations omitted from the package.",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "reason": {
-              "enum": [
-                "anonymous",
-                "free_plan"
-              ],
-              "description": "Present when a plan or anonymous limit omitted operations.",
-              "type": "string"
-            },
-            "signup_url": {
-              "format": "uri",
-              "description": "Sign-up link for anonymous capped runs.",
-              "type": "string"
-            },
-            "upgrade_url": {
-              "format": "uri",
-              "description": "Upgrade link for capped signed-in runs.",
-              "type": "string"
-            }
-          },
           "type": "object"
         },
         {
@@ -9054,131 +9332,6 @@ Output schema:
     },
     "errors": {
       "items": {
-        "properties": {
-          "type": {
-            "enum": [
-              "request",
-              "auth",
-              "idempotency",
-              "rate_limit",
-              "organization",
-              "source",
-              "api"
-            ],
-            "description": "Who can resolve the error.",
-            "type": "string"
-          },
-          "code": {
-            "enum": [
-              "input_invalid",
-              "input_missing",
-              "input_type_invalid",
-              "input_format_invalid",
-              "input_too_long",
-              "input_too_short",
-              "input_duplicate",
-              "input_unknown",
-              "query_param_invalid",
-              "cursor_invalid",
-              "method_not_allowed",
-              "resource_not_found",
-              "idempotency_key_invalid",
-              "idempotency_key_reused",
-              "idempotency_key_in_use",
-              "auth_required",
-              "api_key_invalid",
-              "token_invalid",
-              "organization_required",
-              "insufficient_scope",
-              "role_insufficient",
-              "rate_limit_exceeded",
-              "feature_not_available",
-              "quota_exceeded",
-              "spec_invalid",
-              "spec_too_large",
-              "spec_unreachable",
-              "repository_provider_unsupported",
-              "repository_disconnected",
-              "repository_unavailable",
-              "target_busy",
-              "targets_inactive",
-              "no_draft",
-              "draft_merged",
-              "resource_changed",
-              "precondition_failed",
-              "version_invalid",
-              "version_occupied",
-              "version_too_low",
-              "target_already_released",
-              "adoption_unverified",
-              "publication_disabled",
-              "publication_not_retryable",
-              "publication_recovery_unavailable",
-              "publication_failed",
-              "delivery_conflict",
-              "delivery_exists",
-              "resource_has_dependencies",
-              "customization_conflict",
-              "checks_failed",
-              "draft_title_invalid",
-              "history_recovery_required",
-              "checks_unavailable",
-              "regeneration_failed",
-              "follow_up_failed",
-              "api_error"
-            ],
-            "description": "Stable programmatic identifier.",
-            "type": "string"
-          },
-          "phase": {
-            "enum": [
-              "spec",
-              "generation",
-              "delivery",
-              "publication"
-            ],
-            "description": "The stage that failed.",
-            "type": "string"
-          },
-          "target_id": {
-            "description": "Stable identifier for one configured generated product.",
-            "examples": [
-              "tgt_5m8q2v7k1p9d4h6c"
-            ],
-            "pattern": "^tgt_[a-z0-9]{16}$",
-            "type": "string"
-          },
-          "field": {
-            "description": "JSON Pointer to the invalid field within the request part named by in.",
-            "type": "string"
-          },
-          "in": {
-            "enum": [
-              "body",
-              "query",
-              "header"
-            ],
-            "description": "Request part containing field.",
-            "type": "string"
-          },
-          "message": {
-            "description": "Human-readable explanation.",
-            "type": "string"
-          },
-          "retryable": {
-            "description": "Whether another attempt can succeed without correcting the inputs.",
-            "type": "boolean"
-          },
-          "suggested_action": {
-            "description": "Stable, concise recovery instruction suitable for a person or agent.",
-            "type": "string"
-          },
-          "docs_url": {
-            "format": "uri",
-            "description": "Documentation for this class of error.",
-            "type": "string"
-          }
-        },
         "type": "object"
       },
       "type": "array"
@@ -9276,6 +9429,16 @@ Input schema:
       ],
       "description": "Package type selected by a Target. Several Targets may use the same type. The CLI is a self-contained command-line package and requires no SDK Target.",
       "type": "string"
+    },
+    "trigger": {
+      "enum": [
+        "manual",
+        "spec_changed",
+        "config_changed",
+        "preview"
+      ],
+      "type": "string",
+      "description": "Only Generations started this way."
     },
     "fields": {
       "type": "array",
@@ -9397,6 +9560,13 @@ Output schema:
               "null"
             ]
           },
+          "client_name": {
+            "description": "The class or constructor a customer imports from the generated package; null until generation has f…",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "version": {
             "description": "Package version; null until known.",
             "type": [
@@ -9404,22 +9574,20 @@ Output schema:
               "null"
             ]
           },
+          "spec": {
+            "description": "What Typeship read from the Spec Revision; null until generation has finished.",
+            "anyOf": [
+              {
+                "description": "What Typeship read from the Spec a Package or Generation was generated from.",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "warnings": {
             "items": {
-              "properties": {
-                "code": {
-                  "description": "Stable machine-readable warning code.",
-                  "type": "string"
-                },
-                "message": {
-                  "description": "Human-readable explanation.",
-                  "type": "string"
-                },
-                "operation": {
-                  "description": "METHOD/path of the affected operation, when applicable.",
-                  "type": "string"
-                }
-              },
               "type": "object"
             },
             "type": "array"
@@ -9428,45 +9596,6 @@ Output schema:
             "description": "Operation coverage; null until generation has finished.",
             "anyOf": [
               {
-                "properties": {
-                  "generated_count": {
-                    "description": "Operations in the package.",
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "omitted_count": {
-                    "description": "Operations left out of the package.",
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "total_count": {
-                    "description": "Operations in the Spec.",
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "omitted_operations": {
-                    "description": "METHOD/path identities of operations omitted from the package.",
-                    "type": "array"
-                  },
-                  "reason": {
-                    "enum": [
-                      "anonymous",
-                      "free_plan"
-                    ],
-                    "description": "Present when a plan or anonymous limit omitted operations.",
-                    "type": "string"
-                  },
-                  "signup_url": {
-                    "format": "uri",
-                    "description": "Sign-up link for anonymous capped runs.",
-                    "type": "string"
-                  },
-                  "upgrade_url": {
-                    "format": "uri",
-                    "description": "Upgrade link for capped signed-in runs.",
-                    "type": "string"
-                  }
-                },
                 "type": "object"
               },
               {
@@ -9481,131 +9610,6 @@ Output schema:
           },
           "errors": {
             "items": {
-              "properties": {
-                "type": {
-                  "enum": [
-                    "request",
-                    "auth",
-                    "idempotency",
-                    "rate_limit",
-                    "organization",
-                    "source",
-                    "api"
-                  ],
-                  "description": "Who can resolve the error.",
-                  "type": "string"
-                },
-                "code": {
-                  "enum": [
-                    "input_invalid",
-                    "input_missing",
-                    "input_type_invalid",
-                    "input_format_invalid",
-                    "input_too_long",
-                    "input_too_short",
-                    "input_duplicate",
-                    "input_unknown",
-                    "query_param_invalid",
-                    "cursor_invalid",
-                    "method_not_allowed",
-                    "resource_not_found",
-                    "idempotency_key_invalid",
-                    "idempotency_key_reused",
-                    "idempotency_key_in_use",
-                    "auth_required",
-                    "api_key_invalid",
-                    "token_invalid",
-                    "organization_required",
-                    "insufficient_scope",
-                    "role_insufficient",
-                    "rate_limit_exceeded",
-                    "feature_not_available",
-                    "quota_exceeded",
-                    "spec_invalid",
-                    "spec_too_large",
-                    "spec_unreachable",
-                    "repository_provider_unsupported",
-                    "repository_disconnected",
-                    "repository_unavailable",
-                    "target_busy",
-                    "targets_inactive",
-                    "no_draft",
-                    "draft_merged",
-                    "resource_changed",
-                    "precondition_failed",
-                    "version_invalid",
-                    "version_occupied",
-                    "version_too_low",
-                    "target_already_released",
-                    "adoption_unverified",
-                    "publication_disabled",
-                    "publication_not_retryable",
-                    "publication_recovery_unavailable",
-                    "publication_failed",
-                    "delivery_conflict",
-                    "delivery_exists",
-                    "resource_has_dependencies",
-                    "customization_conflict",
-                    "checks_failed",
-                    "draft_title_invalid",
-                    "history_recovery_required",
-                    "checks_unavailable",
-                    "regeneration_failed",
-                    "follow_up_failed",
-                    "api_error"
-                  ],
-                  "description": "Stable programmatic identifier.",
-                  "type": "string"
-                },
-                "phase": {
-                  "enum": [
-                    "spec",
-                    "generation",
-                    "delivery",
-                    "publication"
-                  ],
-                  "description": "The stage that failed.",
-                  "type": "string"
-                },
-                "target_id": {
-                  "description": "Stable identifier for one configured generated product.",
-                  "examples": [
-                    "tgt_5m8q2v7k1p9d4h6c"
-                  ],
-                  "pattern": "^tgt_[a-z0-9]{16}$",
-                  "type": "string"
-                },
-                "field": {
-                  "description": "JSON Pointer to the invalid field within the request part named by in.",
-                  "type": "string"
-                },
-                "in": {
-                  "enum": [
-                    "body",
-                    "query",
-                    "header"
-                  ],
-                  "description": "Request part containing field.",
-                  "type": "string"
-                },
-                "message": {
-                  "description": "Human-readable explanation.",
-                  "type": "string"
-                },
-                "retryable": {
-                  "description": "Whether another attempt can succeed without correcting the inputs.",
-                  "type": "boolean"
-                },
-                "suggested_action": {
-                  "description": "Stable, concise recovery instruction suitable for a person or agent.",
-                  "type": "string"
-                },
-                "docs_url": {
-                  "format": "uri",
-                  "description": "Documentation for this class of error.",
-                  "type": "string"
-                }
-              },
               "type": "object"
             },
             "type": "array"
@@ -9806,6 +9810,1296 @@ Output schema:
 ```
 
 Results contain `items` and `hasMore`. When another page exists, `nextPage` contains the arguments to pass to the same operation to continue.
+
+## authenticationChecks
+
+### `authentication_checks_list`
+
+List authentication checks
+
+`GET /authentication-checks`
+
+Safety: **read** · Authentication: **required**
+
+Lists each Target's latest check of each type for each environment, newest first.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "limit": {
+      "default": 20,
+      "minimum": 1,
+      "maximum": 100,
+      "type": "integer",
+      "description": "Maximum number of resources to return. Omit for 20; otherwise supply base-10 digits representing an integer from 1 to 100. Empty, malformed, or out-of-range values return 400 input_invalid. List query parameters must appear only once; repeated or unrecognized parameters return 400 query_param_invalid. Default: 20."
+    },
+    "cursor": {
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "type": "string",
+      "description": "Opaque cursor from the preceding page's next_cursor. Valid only for the same organization, operation, filters, and ordering that issued it. Omit to start at the first page. Empty or malformed cursors, and cursors issued for different filters, return 400 cursor_invalid; start again from the first page. Repeated cursors return 400 query_param_invalid. The page limit may change between requests."
+    },
+    "project_id": {
+      "description": "Unique identifier for a project. Accepts an ID or an exact name (resolved via projects_list). IDs come from projects_list.",
+      "examples": [
+        "example-name",
+        "prj_4f8k2m7x9q1v6b3n"
+      ],
+      "type": "string"
+    },
+    "target_id": {
+      "description": "Stable identifier for one configured generated product. Accepts an ID or an exact name (resolved via targets_list). IDs come from targets_list.",
+      "examples": [
+        "example-name",
+        "tgt_5m8q2v7k1p9d4h6c"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "passed",
+        "failed"
+      ],
+      "type": "string",
+      "description": "Only checks with this status."
+    },
+    "type": {
+      "enum": [
+        "credentials",
+        "browser"
+      ],
+      "type": "string",
+      "description": "Only checks of this type."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths, applied to each item (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  }
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "authentication_checks_list",
+    "arguments": {}
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "description": "One check that a Target's generated product reaches its API with the identity you expect. Typeship reads the Target's identity operation anonymously, which must be denied, then with credentials, and compares the identity fields you name. credentials checks run with credentials you send once, which Typeship never stores. browser checks run in the generated CLI on your computer, which signs in through the API's OAuth issuer and reports the result. Typeship keeps each Target's latest check of each type for each environment until a newer one replaces it.",
+        "properties": {
+          "id": {
+            "examples": [
+              "achk_3v8q1m6k2p9d4h7c"
+            ],
+            "pattern": "^achk_[a-z0-9]{16}$",
+            "type": "string"
+          },
+          "object": {
+            "const": "authentication_check",
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Unique identifier for a project.",
+            "examples": [
+              "prj_4f8k2m7x9q1v6b3n"
+            ],
+            "pattern": "^prj_[a-z0-9]{16}$",
+            "type": "string"
+          },
+          "target_id": {
+            "description": "Stable identifier for one configured generated product.",
+            "examples": [
+              "tgt_5m8q2v7k1p9d4h6c"
+            ],
+            "pattern": "^tgt_[a-z0-9]{16}$",
+            "type": "string"
+          },
+          "environment": {
+            "description": "The declared API environment checked; null is the default API.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "enum": [
+              "credentials",
+              "browser"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "passed",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "current": {
+            "description": "False once the Target's authentication settings or Spec changed since the check; run a new check to confirm them.",
+            "type": "boolean"
+          },
+          "operation": {
+            "description": "The identity operation checked, as resource.method.",
+            "type": "string"
+          },
+          "base_url": {
+            "format": "uri",
+            "description": "The API the check called.",
+            "type": "string"
+          },
+          "identities": {
+            "description": "The identity fields compared. Expected values are not stored.",
+            "items": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "account",
+                    "organization",
+                    "user"
+                  ],
+                  "description": "Which identity a field names.",
+                  "type": "string"
+                },
+                "pointer": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "properties": {
+                  "reason": {
+                    "enum": [
+                      "anonymous_access",
+                      "anonymous_check_failed",
+                      "credential_rejected",
+                      "identity_mismatch",
+                      "request_failed",
+                      "browser_login_failed",
+                      "expired",
+                      "settings_changed"
+                    ],
+                    "description": "anonymous_access: the identity read succeeded without credentials. anonymous_check_failed: it was not denied with 401 or 403. credential_rejected: the API refused the credentials. identity_mismatch: the identity differed or the field is missing. request_failed: the read failed, timed out, or returned an unsafe response. browser_login_failed: the CLI could not sign in or reported a failure. expired: the CLI did not finish a browser check within 10 minutes. settings_changed: the Target's authentication settings or Spec changed while a browser check ran.",
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "format": "date-time",
+            "description": "When a running browser check stops accepting the CLI's result. Null for credentials checks.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "hasMore": {
+      "type": "boolean",
+      "description": "Whether another page exists"
+    },
+    "nextPage": {
+      "type": "object",
+      "description": "Arguments that fetch the next page; pass them to this tool",
+      "additionalProperties": true
+    },
+    "truncated": {
+      "type": "object",
+      "description": "Present when the page was cut to fit the result size cap: how many items were omitted and how to get them",
+      "additionalProperties": true
+    }
+  }
+}
+```
+
+Results contain `items` and `hasMore`. When another page exists, `nextPage` contains the arguments to pass to the same operation to continue.
+
+### `authentication_checks_create`
+
+Check a Target's authentication
+
+`POST /authentication-checks`
+
+Safety: **write** · Authentication: **required**
+
+Checks the Target's saved authentication settings against its API and returns `201` with the check, which replaces the Target's previous check of the same type for that environment. Read what a check reads with getTarget and `include=authentication`.
+
+A `credentials` check runs now: it is `passed` or `failed`, with `failure` naming why. Typeship sends the credentials once and never stores them.
+
+A `browser` check is `running` and returns, once, `browser.login_check` and `browser.command`. Save the file and run the command with the installed generated CLI within 10 minutes, then get the check until it is `passed` or `failed`.
+
+A `409 resource_changed` means the Target's settings changed during the check, so get the Target and check again, or that a newer check of the same type finished first. Each organization can run 10 checks a minute. Repeating the request runs another check.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "target_id": {
+      "description": "Stable identifier for one configured generated product. Accepts an ID or an exact name (resolved via targets_list). IDs come from targets_list.",
+      "examples": [
+        "example-name",
+        "tgt_5m8q2v7k1p9d4h6c"
+      ],
+      "type": "string"
+    },
+    "environment": {
+      "description": "A declared API environment. Omit for the default API.",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "credentials",
+        "browser"
+      ],
+      "type": "string",
+      "example": "credentials"
+    },
+    "expectations": {
+      "description": "The identity to confirm, each type once.",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "properties": {
+          "type": {
+            "enum": [
+              "account",
+              "organization",
+              "user"
+            ],
+            "description": "Which identity a field names.",
+            "type": "string"
+          },
+          "pointer": {
+            "description": "JSON Pointer into the identity operation's response, such as /account/id.",
+            "type": "string"
+          },
+          "expected": {
+            "description": "The value the field must equal.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "pointer",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "type": "array",
+      "example": [
+        {
+          "type": "account",
+          "pointer": "/account/id",
+          "expected": "acct_parcel"
+        }
+      ]
+    },
+    "credentials": {
+      "description": "Required for credentials checks and refused for browser checks. Keyed by the security scheme names in the Target's authentication; a basic scheme takes username and password. Typeship never stores them.",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "password": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "username",
+              "password"
+            ],
+            "additionalProperties": false,
+            "type": "object"
+          }
+        ]
+      },
+      "type": "object",
+      "example": {
+        "bearerAuth": "sk_test_parcel"
+      }
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  },
+  "required": [
+    "target_id",
+    "type",
+    "expectations"
+  ]
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "authentication_checks_create",
+    "arguments": {
+      "target_id": "tgt_5m8q2v7k1p9d4h6c",
+      "type": "credentials",
+      "expectations": [
+        {
+          "type": "account",
+          "pointer": "/account/id",
+          "expected": "acct_parcel"
+        }
+      ],
+      "credentials": {
+        "bearerAuth": "sk_test_parcel"
+      }
+    }
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "description": "The new check. A browser check also returns, once, the file the generated CLI runs.",
+  "properties": {
+    "id": {
+      "examples": [
+        "achk_3v8q1m6k2p9d4h7c"
+      ],
+      "pattern": "^achk_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "object": {
+      "const": "authentication_check",
+      "type": "string"
+    },
+    "project_id": {
+      "description": "Unique identifier for a project.",
+      "examples": [
+        "prj_4f8k2m7x9q1v6b3n"
+      ],
+      "pattern": "^prj_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "target_id": {
+      "description": "Stable identifier for one configured generated product.",
+      "examples": [
+        "tgt_5m8q2v7k1p9d4h6c"
+      ],
+      "pattern": "^tgt_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "environment": {
+      "description": "The declared API environment checked; null is the default API.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "type": {
+      "enum": [
+        "credentials",
+        "browser"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "passed",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "current": {
+      "description": "False once the Target's authentication settings or Spec changed since the check; run a new check to confirm them.",
+      "type": "boolean"
+    },
+    "operation": {
+      "description": "The identity operation checked, as resource.method.",
+      "type": "string"
+    },
+    "base_url": {
+      "format": "uri",
+      "description": "The API the check called.",
+      "type": "string"
+    },
+    "identities": {
+      "description": "The identity fields compared. Expected values are not stored.",
+      "items": {
+        "properties": {
+          "type": {
+            "enum": [
+              "account",
+              "organization",
+              "user"
+            ],
+            "description": "Which identity a field names.",
+            "type": "string"
+          },
+          "pointer": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "properties": {
+            "reason": {
+              "enum": [
+                "anonymous_access",
+                "anonymous_check_failed",
+                "credential_rejected",
+                "identity_mismatch",
+                "request_failed",
+                "browser_login_failed",
+                "expired",
+                "settings_changed"
+              ],
+              "description": "anonymous_access: the identity read succeeded without credentials. anonymous_check_failed: it was not denied with 401 or 403. credential_rejected: the API refused the credentials. identity_mismatch: the identity differed or the field is missing. request_failed: the read failed, timed out, or returned an unsafe response. browser_login_failed: the CLI could not sign in or reported a failure. expired: the CLI did not finish a browser check within 10 minutes. settings_changed: the Target's authentication settings or Spec changed while a browser check ran.",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "format": "date-time",
+      "description": "When a running browser check stops accepting the CLI's result. Null for credentials checks.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
+      "examples": [
+        "req_3k8m1v6q9p2d7h4c"
+      ],
+      "pattern": "^req_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "browser": {
+      "description": "Returned only when type is browser, and only by this response.",
+      "properties": {
+        "login_check": {
+          "description": "The contents of typeship-login-check.json, which the command reads. Its ticket completes this check once; keep it private.",
+          "type": "string"
+        },
+        "command": {
+          "description": "The generated CLI command that runs the check file.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "type": "object"
+}
+```
+
+### `authentication_checks_get`
+
+Get an authentication check
+
+`GET /authentication-checks/{authentication_check_id}`
+
+Safety: **read** · Authentication: **required**
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "authentication_check_id": {
+      "examples": [
+        "achk_3v8q1m6k2p9d4h7c"
+      ],
+      "pattern": "^achk_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  },
+  "required": [
+    "authentication_check_id"
+  ]
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "authentication_checks_get",
+    "arguments": {
+      "authentication_check_id": "achk_3v8q1m6k2p9d4h7c"
+    }
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "properties": {
+    "id": {
+      "examples": [
+        "achk_3v8q1m6k2p9d4h7c"
+      ],
+      "pattern": "^achk_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "object": {
+      "const": "authentication_check",
+      "type": "string"
+    },
+    "project_id": {
+      "description": "Unique identifier for a project.",
+      "examples": [
+        "prj_4f8k2m7x9q1v6b3n"
+      ],
+      "pattern": "^prj_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "target_id": {
+      "description": "Stable identifier for one configured generated product.",
+      "examples": [
+        "tgt_5m8q2v7k1p9d4h6c"
+      ],
+      "pattern": "^tgt_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "environment": {
+      "description": "The declared API environment checked; null is the default API.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "type": {
+      "enum": [
+        "credentials",
+        "browser"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "passed",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "current": {
+      "description": "False once the Target's authentication settings or Spec changed since the check; run a new check to confirm them.",
+      "type": "boolean"
+    },
+    "operation": {
+      "description": "The identity operation checked, as resource.method.",
+      "type": "string"
+    },
+    "base_url": {
+      "format": "uri",
+      "description": "The API the check called.",
+      "type": "string"
+    },
+    "identities": {
+      "description": "The identity fields compared. Expected values are not stored.",
+      "items": {
+        "properties": {
+          "type": {
+            "enum": [
+              "account",
+              "organization",
+              "user"
+            ],
+            "description": "Which identity a field names.",
+            "type": "string"
+          },
+          "pointer": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "properties": {
+            "reason": {
+              "enum": [
+                "anonymous_access",
+                "anonymous_check_failed",
+                "credential_rejected",
+                "identity_mismatch",
+                "request_failed",
+                "browser_login_failed",
+                "expired",
+                "settings_changed"
+              ],
+              "description": "anonymous_access: the identity read succeeded without credentials. anonymous_check_failed: it was not denied with 401 or 403. credential_rejected: the API refused the credentials. identity_mismatch: the identity differed or the field is missing. request_failed: the read failed, timed out, or returned an unsafe response. browser_login_failed: the CLI could not sign in or reported a failure. expired: the CLI did not finish a browser check within 10 minutes. settings_changed: the Target's authentication settings or Spec changed while a browser check ran.",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "format": "date-time",
+      "description": "When a running browser check stops accepting the CLI's result. Null for credentials checks.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
+      "examples": [
+        "req_3k8m1v6q9p2d7h4c"
+      ],
+      "pattern": "^req_[a-z0-9]{16}$",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+## hostedOrigins
+
+### `hosted_origins_list`
+
+List hosted origins
+
+`GET /hosted-origins`
+
+Safety: **read** · Authentication: **required**
+
+Lists the origins each Project's hosted MCP endpoints name, newest first. An endpoint's origins follow from its accepted Generation, so they appear once the endpoint is generated and change when its API or OAuth issuer changes.
+
+Verify each `action_required` origin with verifyHostedOrigin after publishing its DNS record or file.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "limit": {
+      "default": 20,
+      "minimum": 1,
+      "maximum": 100,
+      "type": "integer",
+      "description": "Maximum number of resources to return. Omit for 20; otherwise supply base-10 digits representing an integer from 1 to 100. Empty, malformed, or out-of-range values return 400 input_invalid. List query parameters must appear only once; repeated or unrecognized parameters return 400 query_param_invalid. Default: 20."
+    },
+    "cursor": {
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "type": "string",
+      "description": "Opaque cursor from the preceding page's next_cursor. Valid only for the same organization, operation, filters, and ordering that issued it. Omit to start at the first page. Empty or malformed cursors, and cursors issued for different filters, return 400 cursor_invalid; start again from the first page. Repeated cursors return 400 query_param_invalid. The page limit may change between requests."
+    },
+    "project_id": {
+      "description": "Unique identifier for a project. Accepts an ID or an exact name (resolved via projects_list). IDs come from projects_list.",
+      "examples": [
+        "example-name",
+        "prj_4f8k2m7x9q1v6b3n"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "action_required"
+      ],
+      "type": "string",
+      "description": "Only origins with this status."
+    },
+    "type": {
+      "enum": [
+        "api",
+        "issuer"
+      ],
+      "type": "string",
+      "description": "Only origins of this type."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths, applied to each item (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  }
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "hosted_origins_list",
+    "arguments": {}
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "description": "A site the Project's hosted MCP endpoint names. api is the API it forwards caller credentials to; issuer is an OAuth issuer on another site. The endpoint forwards credentials only once its api origin is active, and offers OAuth sign-in only once every origin is active. Typeship checks active origins again daily and returns them to action_required when the proof is gone.",
+        "properties": {
+          "id": {
+            "examples": [
+              "hor_6k2m9q4v1p8d3h7c"
+            ],
+            "pattern": "^hor_[a-z0-9]{16}$",
+            "type": "string"
+          },
+          "object": {
+            "const": "hosted_origin",
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Unique identifier for a project.",
+            "examples": [
+              "prj_4f8k2m7x9q1v6b3n"
+            ],
+            "pattern": "^prj_[a-z0-9]{16}$",
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "description": "The origin as scheme and host only.",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "api",
+              "issuer"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "action_required"
+            ],
+            "type": "string"
+          },
+          "verification": {
+            "description": "Either proof verifies the origin.",
+            "properties": {
+              "dns": {
+                "description": "A TXT record.",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "file": {
+                "description": "A text file served at url without redirects.",
+                "properties": {
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "verified_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checked_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "hasMore": {
+      "type": "boolean",
+      "description": "Whether another page exists"
+    },
+    "nextPage": {
+      "type": "object",
+      "description": "Arguments that fetch the next page; pass them to this tool",
+      "additionalProperties": true
+    },
+    "truncated": {
+      "type": "object",
+      "description": "Present when the page was cut to fit the result size cap: how many items were omitted and how to get them",
+      "additionalProperties": true
+    }
+  }
+}
+```
+
+Results contain `items` and `hasMore`. When another page exists, `nextPage` contains the arguments to pass to the same operation to continue.
+
+### `hosted_origins_get`
+
+Get a hosted origin
+
+`GET /hosted-origins/{hosted_origin_id}`
+
+Safety: **read** · Authentication: **required**
+
+Returns the origin, its status, and the DNS record or file that verifies it. An origin no hosted endpoint names any longer returns `404`.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "hosted_origin_id": {
+      "examples": [
+        "hor_6k2m9q4v1p8d3h7c"
+      ],
+      "pattern": "^hor_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  },
+  "required": [
+    "hosted_origin_id"
+  ]
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "hosted_origins_get",
+    "arguments": {
+      "hosted_origin_id": "hor_6k2m9q4v1p8d3h7c"
+    }
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "properties": {
+    "id": {
+      "examples": [
+        "hor_6k2m9q4v1p8d3h7c"
+      ],
+      "pattern": "^hor_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "object": {
+      "const": "hosted_origin",
+      "type": "string"
+    },
+    "project_id": {
+      "description": "Unique identifier for a project.",
+      "examples": [
+        "prj_4f8k2m7x9q1v6b3n"
+      ],
+      "pattern": "^prj_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "url": {
+      "format": "uri",
+      "description": "The origin as scheme and host only.",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "api",
+        "issuer"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "action_required"
+      ],
+      "type": "string"
+    },
+    "verification": {
+      "description": "Either proof verifies the origin.",
+      "properties": {
+        "dns": {
+          "description": "A TXT record.",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "file": {
+          "description": "A text file served at url without redirects.",
+          "properties": {
+            "url": {
+              "format": "uri",
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "verified_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "checked_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
+      "examples": [
+        "req_3k8m1v6q9p2d7h4c"
+      ],
+      "pattern": "^req_[a-z0-9]{16}$",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+### `hosted_origins_verify`
+
+Verify a hosted origin
+
+`POST /hosted-origins/{hosted_origin_id}/verify`
+
+Safety: **write** · Authentication: **required**
+
+Looks up the origin's DNS TXT record and its well-known file now, and returns the origin. It is `active` when either proof is present, and `action_required` when both lookups answered without it. DNS changes can take a few minutes to appear.
+
+A `502 origin_unreachable` means the proof was not found and at least one of the DNS lookup and the file fetch could not complete, so nothing changed; an `active` origin stays active. Each organization can verify 10 origins a minute.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "hosted_origin_id": {
+      "examples": [
+        "hor_6k2m9q4v1p8d3h7c"
+      ],
+      "pattern": "^hor_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  },
+  "required": [
+    "hosted_origin_id"
+  ]
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "hosted_origins_verify",
+    "arguments": {
+      "hosted_origin_id": "hor_6k2m9q4v1p8d3h7c"
+    }
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "properties": {
+    "id": {
+      "examples": [
+        "hor_6k2m9q4v1p8d3h7c"
+      ],
+      "pattern": "^hor_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "object": {
+      "const": "hosted_origin",
+      "type": "string"
+    },
+    "project_id": {
+      "description": "Unique identifier for a project.",
+      "examples": [
+        "prj_4f8k2m7x9q1v6b3n"
+      ],
+      "pattern": "^prj_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "url": {
+      "format": "uri",
+      "description": "The origin as scheme and host only.",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "api",
+        "issuer"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "action_required"
+      ],
+      "type": "string"
+    },
+    "verification": {
+      "description": "Either proof verifies the origin.",
+      "properties": {
+        "dns": {
+          "description": "A TXT record.",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "file": {
+          "description": "A text file served at url without redirects.",
+          "properties": {
+            "url": {
+              "format": "uri",
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "verified_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "checked_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
+      "examples": [
+        "req_3k8m1v6q9p2d7h4c"
+      ],
+      "pattern": "^req_[a-z0-9]{16}$",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
 
 ## drafts
 
@@ -10122,6 +11416,28 @@ Output schema:
             "type": [
               "integer",
               "null"
+            ]
+          },
+          "summary": {
+            "description": "One sentence on where the Draft stands, the same text as the pull request's release readiness check.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "release_required": {
+            "description": "Whether merging creates a Release.",
+            "type": "boolean"
+          },
+          "customization": {
+            "description": "How Typeship combined repository edits with the latest generated code for this Target.",
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "history_recovery": {
@@ -10458,6 +11774,28 @@ Output schema:
       "type": [
         "integer",
         "null"
+      ]
+    },
+    "summary": {
+      "description": "One sentence on where the Draft stands, the same text as the pull request's release readiness check.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release_required": {
+      "description": "Whether merging creates a Release.",
+      "type": "boolean"
+    },
+    "customization": {
+      "description": "How Typeship combined repository edits with the latest generated code for this Target.",
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "history_recovery": {
@@ -10799,6 +12137,28 @@ Output schema:
       "type": [
         "integer",
         "null"
+      ]
+    },
+    "summary": {
+      "description": "One sentence on where the Draft stands, the same text as the pull request's release readiness check.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release_required": {
+      "description": "Whether merging creates a Release.",
+      "type": "boolean"
+    },
+    "customization": {
+      "description": "How Typeship combined repository edits with the latest generated code for this Target.",
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "history_recovery": {
@@ -11244,6 +12604,28 @@ Output schema:
         "null"
       ]
     },
+    "summary": {
+      "description": "One sentence on where the Draft stands, the same text as the pull request's release readiness check.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release_required": {
+      "description": "Whether merging creates a Release.",
+      "type": "boolean"
+    },
+    "customization": {
+      "description": "How Typeship combined repository edits with the latest generated code for this Target.",
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "history_recovery": {
       "description": "Present only with include=history_recovery on getDraft.",
       "anyOf": [
@@ -11585,6 +12967,28 @@ Output schema:
       "type": [
         "integer",
         "null"
+      ]
+    },
+    "summary": {
+      "description": "One sentence on where the Draft stands, the same text as the pull request's release readiness check.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release_required": {
+      "description": "Whether merging creates a Release.",
+      "type": "boolean"
+    },
+    "customization": {
+      "description": "How Typeship combined repository edits with the latest generated code for this Target.",
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "history_recovery": {
@@ -13165,7 +14569,7 @@ Safety: **read** · Authentication: **optional**
 
 Returns one bounded chunk of an immutable file: at most 24 KiB, as UTF-8 text or, for binary bytes, base64. When next_cursor is not null, repeat the request with cursor and concatenate the chunks in order. A file ID always returns the same bytes.
 
-A Package's files can also be read with its access token in `Package-Token`, until the Package expires.
+A Package's files can also be read with its token in `Package-Token`, until the Package expires.
 
 Input schema:
 
@@ -13191,7 +14595,7 @@ Input schema:
     "Package-Token": {
       "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
       "type": "string",
-      "description": "The access_token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
+      "description": "The token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
     },
     "fields": {
       "type": "array",
@@ -13322,7 +14726,7 @@ Safety: **write** · Authentication: **optional**
 
 Generates one package from a Spec without creating a Project and keeps it for 24 hours. Works without an API key.
 
-The response includes `access_token`, which reads this Package and nothing else: send it in the `Package-Token` header to getPackage, listPackageFiles, downloadPackage, and getFile. An API key from the same organization works as well. Nothing is readable after `expires_at`.
+The response includes `token`, which reads this Package and nothing else: send it in the `Package-Token` header to getPackage, listPackageFiles, downloadPackage, and getFile. An API key from the same organization works as well. Nothing is readable after `expires_at`.
 
 Download the complete ZIP with downloadPackage, verify it against `archive.sha256`, and extract it into an empty directory. Create the Package again only to change its inputs, not to read its files again.
 
@@ -14374,7 +15778,7 @@ Output schema:
       "type": "object"
     },
     "spec": {
-      "description": "What Typeship read from a Package's Spec.",
+      "description": "What Typeship read from the Spec a Package or Generation was generated from.",
       "properties": {
         "title": {
           "description": "The Spec's title, or the configured GraphQL title.",
@@ -14543,7 +15947,7 @@ Output schema:
       "pattern": "^req_[a-z0-9]{16}$",
       "type": "string"
     },
-    "access_token": {
+    "token": {
       "description": "Reads this Package, and only this Package, until expires_at. Send it in the Package-Token header. Returned only by createPackage and its replays; keep it private.",
       "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
       "type": "string"
@@ -14561,7 +15965,7 @@ Get a Package
 
 Safety: **read** · Authentication: **optional**
 
-Returns one Package until it expires. Send the Package's access token in `Package-Token`, or an API key from the organization that created it.
+Returns one Package until it expires. Send the Package's token in `Package-Token`, or an API key from the organization that created it.
 
 Input schema:
 
@@ -14580,7 +15984,7 @@ Input schema:
     "Package-Token": {
       "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
       "type": "string",
-      "description": "The access_token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
+      "description": "The token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
     },
     "fields": {
       "type": "array",
@@ -14666,7 +16070,7 @@ Output schema:
       "type": "object"
     },
     "spec": {
-      "description": "What Typeship read from a Package's Spec.",
+      "description": "What Typeship read from the Spec a Package or Generation was generated from.",
       "properties": {
         "title": {
           "description": "The Spec's title, or the configured GraphQL title.",
@@ -14867,7 +16271,7 @@ Input schema:
     "Package-Token": {
       "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
       "type": "string",
-      "description": "The access_token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
+      "description": "The token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
     },
     "fields": {
       "type": "array",
@@ -14940,7 +16344,7 @@ Input schema:
     "Package-Token": {
       "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
       "type": "string",
-      "description": "The access_token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
+      "description": "The token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
     },
     "fields": {
       "type": "array",
@@ -15127,7 +16531,57 @@ Output schema:
         "pro",
         "enterprise"
       ],
+      "description": "The organization's plan. Pro and Enterprise include the webhook relay for CLI Targets (`config.cli.relay`).",
       "type": "string"
+    },
+    "limits": {
+      "description": "What the plan allows. Null means unlimited. Prices are in billing, not the API.",
+      "properties": {
+        "max_projects": {
+          "description": "Projects the organization can keep active.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "max_active_targets_per_type": {
+          "description": "Active Targets per generator type in one Project.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "max_operations": {
+          "description": "Spec operations each Generation covers. A larger Spec is generated from its core operations up to this number.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "github": {
+      "description": "The Typeship GitHub App, which reads repository Specs and opens Draft pull requests.",
+      "properties": {
+        "status": {
+          "enum": [
+            "active",
+            "action_required"
+          ],
+          "description": "active: the App is installed on at least one GitHub account; listRepositories lists what it can reach. action_required: install it at install_url.",
+          "type": "string"
+        },
+        "install_url": {
+          "format": "uri",
+          "description": "Where a GitHub account owner installs the App or changes which repositories it can reach. Null when this deployment has no GitHub App.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     },
     "created_at": {
       "format": "date-time",
@@ -15150,6 +16604,124 @@ Output schema:
 }
 ```
 
+## repositories
+
+### `repositories_list`
+
+List repositories
+
+`GET /repositories`
+
+Safety: **read** · Authentication: **required**
+
+Lists the GitHub repositories the organization's GitHub App installations can reach, sorted by name. Pass a repository's `provider` and `identifier` unchanged as a repository Spec source or a repository Delivery. To reach another repository, change the App's repository access at `github.install_url` from `getOrganization`.
+
+GitHub owns repositories, so they have no Typeship ID and no get operation.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "limit": {
+      "default": 20,
+      "minimum": 1,
+      "maximum": 100,
+      "type": "integer",
+      "description": "Maximum number of resources to return. Omit for 20; otherwise supply base-10 digits representing an integer from 1 to 100. Empty, malformed, or out-of-range values return 400 input_invalid. List query parameters must appear only once; repeated or unrecognized parameters return 400 query_param_invalid. Default: 20."
+    },
+    "cursor": {
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "type": "string",
+      "description": "Opaque cursor from the preceding page's next_cursor. Valid only for the same organization, operation, filters, and ordering that issued it. Omit to start at the first page. Empty or malformed cursors, and cursors issued for different filters, return 400 cursor_invalid; start again from the first page. Repeated cursors return 400 query_param_invalid. The page limit may change between requests."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths, applied to each item (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  }
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "repositories_list",
+    "arguments": {}
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "description": "A repository the GitHub App can reach. Repositories are GitHub's, so they have no Typeship ID; provider and identifier name one.",
+        "properties": {
+          "object": {
+            "const": "repository",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "github"
+            ],
+            "description": "GitHub is the only launch provider; the field is stable for future adapters.",
+            "type": "string"
+          },
+          "identifier": {
+            "description": "Provider-native repository identity, opaque outside its adapter.",
+            "examples": [
+              "parcel-example/api"
+            ],
+            "maxLength": 512,
+            "type": "string"
+          },
+          "default_branch": {
+            "description": "The branch GitHub treats as the repository's default.",
+            "type": "string"
+          },
+          "private": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "hasMore": {
+      "type": "boolean",
+      "description": "Whether another page exists"
+    },
+    "nextPage": {
+      "type": "object",
+      "description": "Arguments that fetch the next page; pass them to this tool",
+      "additionalProperties": true
+    },
+    "truncated": {
+      "type": "object",
+      "description": "Present when the page was cut to fit the result size cap: how many items were omitted and how to get them",
+      "additionalProperties": true
+    }
+  }
+}
+```
+
+Results contain `items` and `hasMore`. When another page exists, `nextPage` contains the arguments to pass to the same operation to continue.
+
 ## apiKeys
 
 ### `api_keys_list`
@@ -15160,7 +16732,7 @@ List API keys
 
 Safety: **read** · Authentication: **required**
 
-Lists key metadata and the last four characters of each key. Full keys are not returned. Create keys in the Console.
+Lists key metadata and the last four characters of each key. Full keys are not returned; `createApiKey` returns a key's secret once.
 
 Input schema:
 
@@ -15242,7 +16814,7 @@ Output schema:
               "active",
               "revoked"
             ],
-            "description": "active: the key authenticates requests. revoked: it no longer does and cannot be restored; create a new key in the Console or with typeship login.",
+            "description": "active: the key authenticates requests. revoked: it no longer does and cannot be restored; create a new key with createApiKey, the Console, or typeship login.",
             "type": "string"
           },
           "last_used_at": {
@@ -15284,6 +16856,122 @@ Output schema:
 ```
 
 Results contain `items` and `hasMore`. When another page exists, `nextPage` contains the arguments to pass to the same operation to continue.
+
+### `api_keys_create`
+
+Create an API key
+
+`POST /api-keys`
+
+Safety: **write** · Needs confirmation: `confirm: true` on `execute` · Authentication: **required**
+
+Creates an organization API key and returns its secret once, in `secret`. Typeship keeps only the last four characters, so store the secret before you discard the response.
+
+Only a signed-in organization admin can create keys, through the Console or an OAuth grant that belongs to an admin and holds every Typeship scope. A member gets `403 role_insufficient`, even with every scope. A key has every capability and keeps working after a grant is revoked, so a narrower grant gets `403 insufficient_scope`. An organization API key cannot create another key, so a leaked key cannot mint more; it gets `403 credential_unsupported`.
+
+It takes no `Idempotency-Key`, because a replay would have to keep the secret. Repeating it creates another key; revoke a key you don't need with `revokeApiKey`.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "description": "Where the key will be used. Leading and trailing spaces are removed.",
+      "minLength": 1,
+      "maxLength": 80,
+      "type": "string",
+      "example": "Parcel deployment"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "api_keys_create",
+    "arguments": {
+      "name": "Parcel deployment"
+    },
+    "confirm": true
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "object": {
+      "const": "api_key",
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "last4": {
+      "description": "Last four characters of the secret; the secret itself is never stored.",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "revoked"
+      ],
+      "description": "active: the key authenticates requests. revoked: it no longer does and cannot be restored; create a new key with createApiKey, the Console, or typeship login.",
+      "type": "string"
+    },
+    "last_used_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "description": "When the key last changed, such as its revocation.",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
+      "examples": [
+        "req_3k8m1v6q9p2d7h4c"
+      ],
+      "pattern": "^req_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "secret": {
+      "description": "The full key. Returned only in this response; send it as Authorization: Bearer.",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
 
 ### `api_keys_get`
 
@@ -15361,7 +17049,7 @@ Output schema:
         "active",
         "revoked"
       ],
-      "description": "active: the key authenticates requests. revoked: it no longer does and cannot be restored; create a new key in the Console or with typeship login.",
+      "description": "active: the key authenticates requests. revoked: it no longer does and cannot be restored; create a new key with createApiKey, the Console, or typeship login.",
       "type": "string"
     },
     "last_used_at": {
@@ -15403,7 +17091,7 @@ Safety: **destructive** · Needs confirmation: `confirm: true` on `execute` · A
 
 Revokes a key immediately. The key stays listed with `status: revoked`. Repeating the request returns the same result.
 
-With OAuth, members can revoke their own keys; organization admins can revoke any key. Organization API keys can revoke any key in their organization.
+Only organization admins can revoke keys through the Console or OAuth; members get `403 role_insufficient`, including for keys they created. Organization API keys, which only admins can create, can revoke any key in their organization.
 See [conditional writes](https://typeship.dev/docs/typeship-api#conditional-writes) for ETag and If-Match.
 
 Input schema:
@@ -15479,7 +17167,7 @@ Output schema:
         "active",
         "revoked"
       ],
-      "description": "active: the key authenticates requests. revoked: it no longer does and cannot be restored; create a new key in the Console or with typeship login.",
+      "description": "active: the key authenticates requests. revoked: it no longer does and cannot be restored; create a new key with createApiKey, the Console, or typeship login.",
       "type": "string"
     },
     "last_used_at": {

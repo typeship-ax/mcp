@@ -103,6 +103,16 @@ export class McpAccountLinkRequired extends Error {
 }
 
 const API_LINK_INPUT = "api_account";
+const CONFIRM_INPUT = "confirm_operation";
+
+/** Does this client accept form-mode elicitation? An empty elicitation
+ * capability means form mode; one that lists modes must list form. */
+function formElicitation(caps: { elicitation?: unknown }): boolean {
+  const e = caps.elicitation as Record<string, unknown> | undefined;
+  if (e === null || typeof e !== "object" || Array.isArray(e)) return false;
+  if (e.form !== undefined) return e.form !== null && typeof e.form === "object" && !Array.isArray(e.form);
+  return e.url === undefined;
+}
 
 /** The subset of an operation spec (ops.ts / the hosted manifest) the
  * protocol layer reads. */
@@ -220,6 +230,10 @@ export interface McpServer {
    * code remains -32602; compact tool surfaces can explain how to call an
    * operation without pretending that operation is absent. */
   unknownToolMessage?(name: string): string;
+  /** The question to ask the user before a directly called tool runs, or
+   * null when it runs without one. A client that supports form-mode
+   * elicitation is asked; any other client runs the tool unprompted. */
+  confirmationPrompt?(name: string): string | null;
   /** Called before a tool runs; a non-null outcome is sent instead
    * (rate limiting, entitlement). */
   beforeToolCall?(name: string): Promise<RpcOutcome | null> | RpcOutcome | null;
@@ -449,6 +463,28 @@ export async function handleRpc(server: McpServer, incoming: unknown, protocolVe
         // A client acknowledgment is not authorization. Only a fresh lookup
         // of the server's linked credentials can let the operation proceed.
       }
+      const prompt = legacy ? null : server.confirmationPrompt?.(name) ?? null;
+      if (prompt !== null) {
+        const caps = (request.params?._meta as Record<string, unknown>)[META_CLIENT_CAPS] as { elicitation?: unknown };
+        const answer = responses && Object.hasOwn(responses, CONFIRM_INPUT) ? (responses as Record<string, unknown>)[CONFIRM_INPUT] as { action?: unknown; content?: { confirm?: unknown } } : undefined;
+        if (answer !== undefined) {
+          if (!answer || typeof answer !== "object" || Array.isArray(answer) || !["accept", "decline", "cancel"].includes(answer.action as string)) return rpcError(id, -32602, "Invalid confirmation response", 400);
+          if (answer.action !== "accept" || answer.content?.confirm !== true) {
+            const declined = textError("The user did not confirm " + name + ". No API request was made.", "CONFIRMATION_REQUIRED", ["Ask the user before calling " + name + " again."]);
+            return complete({ content: [{ type: "text", text: declined.text }], isError: true });
+          }
+        } else if (formElicitation(caps)) {
+          return { status: 200, message: { jsonrpc: "2.0", id, result: {
+            resultType: "input_required",
+            inputRequests: { [CONFIRM_INPUT]: { method: "elicitation/create", params: { mode: "form", message: prompt, requestedSchema: {
+              type: "object",
+              properties: { confirm: { type: "boolean", title: "Run " + name, description: "Run this operation now." } },
+              required: ["confirm"],
+            } } } },
+            _meta: { [META_SERVER_INFO]: server.serverInfo },
+          } } };
+        }
+      }
       const denied = server.beforeToolCall ? await server.beforeToolCall(name) : null;
       if (denied) return denied;
       const started = Date.now();
@@ -560,6 +596,17 @@ export function operationSafety(op: { httpMethod: string; method?: string; graph
  * any the spec's agent hints recommend confirming (confirmationRecommended). */
 export function requiresConfirmation(op: { httpMethod: string; method?: string; graphql?: { kind: string }; safety?: "read" | "write" | "destructive"; confirm?: boolean }): boolean {
   return op.confirm === true || operationSafety(op) === "destructive";
+}
+
+/** The confirmation question for an operation tool called directly. Only
+ * operations the spec asks to confirm without calling them destructive get
+ * one: destructive tools carry destructiveHint, which clients already ask
+ * about, and in meta mode execute's confirm: true gate applies instead. */
+export function directConfirmationPrompt(ops: OpLike[], mode: "operations" | "meta", name: string): string | null {
+  if (mode !== "operations") return null;
+  const op = ops.find((o) => o.tool === name);
+  if (!op || op.confirm !== true || operationSafety(op) === "destructive") return null;
+  return "Run " + name + (op.summary ? " (" + op.summary.replace(/\.$/, "") + ")" : "") + "? The API asks to confirm this operation before it runs.";
 }
 
 /** The `fields` argument every tool takes unless the API already has one:
