@@ -49,6 +49,7 @@ Input schema:
     "spec": {
       "properties": {
         "source": {
+          "description": "Where a Spec comes from. Packages take `url` or `inline`; Projects take `url` or `repository`, because a Project fetches its Spec again on every refresh.",
           "anyOf": [
             {
               "properties": {
@@ -58,7 +59,7 @@ Input schema:
                 },
                 "url": {
                   "properties": {
-                    "url": {
+                    "href": {
                       "format": "uri",
                       "description": "URL of an OpenAPI document, GraphQL SDL file, or GraphQL endpoint.",
                       "maxLength": 2048,
@@ -78,7 +79,7 @@ Input schema:
                     }
                   },
                   "required": [
-                    "url"
+                    "href"
                   ],
                   "additionalProperties": false,
                   "type": "object"
@@ -87,6 +88,25 @@ Input schema:
               "required": [
                 "type",
                 "url"
+              ],
+              "additionalProperties": false,
+              "type": "object"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "inline",
+                  "type": "string"
+                },
+                "inline": {
+                  "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 10 MB by URL. An inline Spec cannot reference other documents.",
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "inline"
               ],
               "additionalProperties": false,
               "type": "object"
@@ -282,7 +302,7 @@ Input schema:
         "source": {
           "type": "url",
           "url": {
-            "url": "https://api.parcel.example/openapi.json"
+            "href": "https://api.parcel.example/openapi.json"
           }
         }
       }
@@ -973,7 +993,7 @@ Example `tools/call` parameters:
         "source": {
           "type": "url",
           "url": {
-            "url": "https://api.parcel.example/openapi.json"
+            "href": "https://api.parcel.example/openapi.json"
           }
         }
       },
@@ -2902,7 +2922,7 @@ Output schema:
             },
             "url": {
               "properties": {
-                "url": {
+                "href": {
                   "format": "uri",
                   "description": "URL fetched for every generation.",
                   "maxLength": 2048,
@@ -3173,6 +3193,7 @@ Input schema:
       "description": "Identifies one logical write for 24 hours. The key is scoped to the authenticated organization and operation; generation without an organization uses a hashed network identity. Retrying the same method, path, query, If-Match header, and JSON body replays the original response. Reusing the key with changed intent returns 409. After expiry the key starts a new write."
     },
     "source": {
+      "description": "Where a Spec comes from. Packages take `url` or `inline`; Projects take `url` or `repository`, because a Project fetches its Spec again on every refresh.",
       "anyOf": [
         {
           "properties": {
@@ -3182,7 +3203,7 @@ Input schema:
             },
             "url": {
               "properties": {
-                "url": {
+                "href": {
                   "format": "uri",
                   "description": "URL of an OpenAPI document, GraphQL SDL file, or GraphQL endpoint.",
                   "maxLength": 2048,
@@ -3202,7 +3223,7 @@ Input schema:
                 }
               },
               "required": [
-                "url"
+                "href"
               ],
               "additionalProperties": false,
               "type": "object"
@@ -3211,6 +3232,25 @@ Input schema:
           "required": [
             "type",
             "url"
+          ],
+          "additionalProperties": false,
+          "type": "object"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "inline",
+              "type": "string"
+            },
+            "inline": {
+              "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 10 MB by URL. An inline Spec cannot reference other documents.",
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "inline"
           ],
           "additionalProperties": false,
           "type": "object"
@@ -3266,7 +3306,7 @@ Input schema:
       "example": {
         "type": "url",
         "url": {
-          "url": "https://api.parcel.example/openapi.json"
+          "href": "https://api.parcel.example/openapi.json"
         }
       }
     },
@@ -3442,7 +3482,7 @@ Example `tools/call` parameters:
       "source": {
         "type": "url",
         "url": {
-          "url": "https://api.parcel.example/openapi.json"
+          "href": "https://api.parcel.example/openapi.json"
         }
       }
     }
@@ -3487,7 +3527,7 @@ Output schema:
             },
             "url": {
               "properties": {
-                "url": {
+                "href": {
                   "format": "uri",
                   "description": "URL fetched for every generation.",
                   "maxLength": 2048,
@@ -3820,7 +3860,7 @@ Output schema:
             },
             "url": {
               "properties": {
-                "url": {
+                "href": {
                   "format": "uri",
                   "description": "URL fetched for every generation.",
                   "maxLength": 2048,
@@ -12985,9 +13025,11 @@ Get a File
 
 `GET /files/{file_id}`
 
-Safety: **read** · Authentication: **required**
+Safety: **read** · Authentication: **optional**
 
 Returns one bounded chunk of an immutable file: at most 24 KiB, as UTF-8 text or, for binary bytes, base64. When next_cursor is not null, repeat the request with cursor and concatenate the chunks in order. A file ID always returns the same bytes.
+
+A Package's files can also be read with its access token in `Package-Token`, until the Package expires.
 
 Input schema:
 
@@ -13009,6 +13051,11 @@ Input schema:
       "pattern": "^[A-Za-z0-9_-]+$",
       "type": "string",
       "description": "next_cursor from the preceding chunk of this file."
+    },
+    "Package-Token": {
+      "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
+      "type": "string",
+      "description": "The access_token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
     },
     "fields": {
       "type": "array",
@@ -13129,23 +13176,25 @@ Output schema:
 
 ## packages
 
-### `packages_generate`
+### `packages_create`
 
-Generate a package
+Create a Package
 
-`POST /generate`
+`POST /packages`
 
 Safety: **write** · Authentication: **optional**
 
-Returns one generated package without creating a Project.
+Generates one package from a Spec without creating a Project and keeps it for 24 hours. Works without an API key.
 
-Supports [idempotent retries](https://typeship.dev/docs/typeship-api/idempotency); keyed responses include generated files in the replay cache.
+The response includes `access_token`, which reads this Package and nothing else: send it in the `Package-Token` header to getPackage, listPackageFiles, downloadPackage, and getFile. An API key from the same organization works as well. Nothing is readable after `expires_at`.
 
-Use `download.url` to save the complete ZIP, verify `download.sha256`, and extract it into an empty directory. The link expires at `download.expires_at` and grants access to anyone who has it. Generated clients supply an idempotency key automatically. `files` can be large; request `fields=["download","coverage","warnings","claim"]` for a compact response and download the ZIP instead of repeating generation to retrieve omitted files.
+Download the complete ZIP with downloadPackage, verify it against `archive.sha256`, and extract it into an empty directory. Create the Package again only to change its inputs, not to read its files again.
 
 Anonymous and Free requests include the first 25 operations. Paid plans include all operations. Anonymous requests are rate limited by IP address. Check `coverage` for omitted operations; an invalid API key returns `401`.
 
-An anonymous URL request without source headers may return `claim.url`. Sign in through that link within seven days to save the recipe as a Project.
+An anonymous request for a public URL Spec without source headers returns `claim.url`. Sign in through that link within seven days to save the Spec, type, and config as a Project.
+
+Supports [idempotent retries](https://typeship.dev/docs/typeship-api/idempotency).
 
 Input schema:
 
@@ -13160,27 +13209,57 @@ Input schema:
       "type": "string",
       "description": "Identifies one logical write for 24 hours. The key is scoped to the authenticated organization and operation; generation without an organization uses a hashed network identity. Retrying the same method, path, query, If-Match header, and JSON body replays the original response. Reusing the key with changed intent returns 409. After expiry the key starts a new write."
     },
-    "spec": {
-      "description": "A Spec for one-shot generation, provided as exactly one URL or inline entrypoint.",
+    "type": {
+      "enum": [
+        "cli",
+        "mcp",
+        "typescript_sdk",
+        "python_sdk",
+        "go_sdk"
+      ],
+      "description": "Package type selected by a Target. Several Targets may use the same type. The CLI is a self-contained command-line package and requires no SDK Target.",
+      "type": "string",
+      "example": "cli"
+    },
+    "source": {
+      "description": "Where a Spec comes from. Packages take `url` or `inline`; Projects take `url` or `repository`, because a Project fetches its Spec again on every refresh.",
       "anyOf": [
         {
           "properties": {
-            "url": {
-              "format": "uri",
-              "description": "URL of an OpenAPI document, a GraphQL SDL file, or a GraphQL\nendpoint (introspected automatically). Fetched server-side.",
-              "pattern": "^https?://",
+            "type": {
+              "const": "url",
               "type": "string"
             },
-            "headers": {
-              "description": "Request headers for a protected URL. Sent on the document GET and GraphQL introspection POST, never returned or retained by one-shot generation.",
-              "additionalProperties": {
-                "maxLength": 4096,
-                "type": "string"
+            "url": {
+              "properties": {
+                "href": {
+                  "format": "uri",
+                  "description": "URL of an OpenAPI document, GraphQL SDL file, or GraphQL endpoint.",
+                  "maxLength": 2048,
+                  "pattern": "^https?://",
+                  "type": "string"
+                },
+                "headers": {
+                  "description": "Request headers for a protected URL. Values are never returned or recorded in revision history. When updating the same URL, omit headers to preserve the stored values or pass null to remove them. Changing the URL without headers clears the old values so a credential is never forwarded to a different source.",
+                  "anyOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
               },
+              "required": [
+                "href"
+              ],
+              "additionalProperties": false,
               "type": "object"
             }
           },
           "required": [
+            "type",
             "url"
           ],
           "additionalProperties": false,
@@ -13188,53 +13267,94 @@ Input schema:
         },
         {
           "properties": {
+            "type": {
+              "const": "inline",
+              "type": "string"
+            },
             "inline": {
-              "description": "Raw Spec text (OpenAPI JSON/YAML or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 10 MB with `url`.",
+              "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 10 MB by URL. An inline Spec cannot reference other documents.",
+              "minLength": 1,
               "type": "string"
             }
           },
           "required": [
+            "type",
             "inline"
+          ],
+          "additionalProperties": false,
+          "type": "object"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "repository",
+              "type": "string"
+            },
+            "repository": {
+              "properties": {
+                "provider": {
+                  "enum": [
+                    "github"
+                  ],
+                  "description": "GitHub is the only launch provider; the field is stable for future adapters.",
+                  "type": "string"
+                },
+                "identifier": {
+                  "description": "Provider-native repository identity, opaque outside its adapter.",
+                  "examples": [
+                    "parcel-example/api"
+                  ],
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                "path": {
+                  "description": "Repository-relative Spec entrypoint.",
+                  "minLength": 1,
+                  "maxLength": 4096,
+                  "pattern": "^(?!/)(?!.*\\.\\.).+$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "provider",
+                "identifier",
+                "path"
+              ],
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "type",
+            "repository"
           ],
           "additionalProperties": false,
           "type": "object"
         }
       ],
       "example": {
-        "url": "https://typeship.dev/examples/petstore/openapi.yaml"
+        "type": "url",
+        "url": {
+          "href": "https://typeship.dev/examples/petstore/openapi.yaml"
+        }
       }
     },
-    "target": {
-      "description": "One-shot Target descriptor; no persisted Target is created.",
+    "identity": {
+      "description": "Registry identity for the package, with the same field names as a repository Delivery. Omit it to use the defaults derived from the Spec.",
       "properties": {
-        "type": {
-          "enum": [
-            "cli",
-            "mcp",
-            "typescript_sdk",
-            "python_sdk",
-            "go_sdk"
-          ],
-          "description": "Package type selected by a Target. Several Targets may use the same type. The CLI is a self-contained command-line package and requires no SDK Target.",
+        "package_name": {
+          "description": "npm package or Python distribution name. Valid only for the TypeScript and Python SDK types.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "module_path": {
+          "description": "Go module path. Valid only for the Go SDK and CLI types.",
+          "minLength": 1,
           "type": "string"
         }
       },
-      "required": [
-        "type"
-      ],
       "additionalProperties": false,
-      "type": "object",
-      "example": {
-        "type": "cli"
-      }
-    },
-    "package_name": {
-      "description": "npm package or Python distribution override. Valid only for the TypeScript and Python SDK targets.",
-      "type": "string"
-    },
-    "module_path": {
-      "description": "Go module path override for the generated artifact's own module. Valid only for the Go SDK and CLI Targets. Projects derive this from the Go destination repository by default.",
-      "type": "string"
+      "type": "object"
     },
     "config": {
       "description": "Everything Typeship needs beyond the Spec, in one object: generation customization (globals, retries, pagination, naming, readme) and how the generated tooling behaves (cli, mcp, package, docs_url). Plain configuration. Typeship never requires vendor extensions inside the Spec itself. One-shot generation also accepts GraphQL settings here; stored projects keep those settings on their Spec.",
@@ -14035,8 +14155,8 @@ Input schema:
     }
   },
   "required": [
-    "spec",
-    "target"
+    "type",
+    "source"
   ]
 }
 ```
@@ -14047,13 +14167,14 @@ Example `tools/call` parameters:
 {
   "name": "execute",
   "arguments": {
-    "operation": "packages_generate",
+    "operation": "packages_create",
     "arguments": {
-      "spec": {
-        "url": "https://typeship.dev/examples/petstore/openapi.yaml"
-      },
-      "target": {
-        "type": "cli"
+      "type": "cli",
+      "source": {
+        "type": "url",
+        "url": {
+          "href": "https://typeship.dev/examples/petstore/openapi.yaml"
+        }
       }
     }
   }
@@ -14064,57 +14185,72 @@ Output schema:
 
 ```json
 {
+  "description": "The new Package and the token that reads it without an API key.",
   "properties": {
-    "object": {
-      "const": "package",
-      "description": "One generated package. It has no ID: download it with download.url before download.expires_at.",
+    "id": {
+      "description": "Unique identifier for a Package.",
+      "examples": [
+        "pkg_8m3q7v1k5p2d9h4c"
+      ],
+      "pattern": "^pkg_[a-z0-9]{16}$",
       "type": "string"
     },
-    "files": {
-      "items": {
-        "properties": {
-          "path": {
-            "description": "Repo-relative path inside the generated package.",
-            "type": "string"
-          },
-          "content": {
-            "type": "string"
-          },
-          "mode": {
-            "enum": [
-              "100644",
-              "100755"
-            ],
-            "description": "Exact Git file mode. Omitted one-shot outputs are regular files.",
-            "default": "100644",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "type": "array"
+    "object": {
+      "const": "package",
+      "type": "string"
     },
-    "download": {
-      "description": "Complete package ZIP from this exact result. Present on requests with Idempotency-Key, including automatic CLI, MCP, and SDK keys. Download before expires_at, verify sha256, and extract into an empty directory. Anyone with this URL can download the package; keep it private. Reading does not generate again or extend the 24-hour replay window.",
+    "type": {
+      "enum": [
+        "cli",
+        "mcp",
+        "typescript_sdk",
+        "python_sdk",
+        "go_sdk"
+      ],
+      "description": "Package type selected by a Target. Several Targets may use the same type. The CLI is a self-contained command-line package and requires no SDK Target.",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed"
+      ],
+      "description": "Generation finished; a Package is created only when it succeeds.",
+      "type": "string"
+    },
+    "identity": {
+      "description": "Registry identity the package was generated with, with the same field names as a repository Delivery.",
       "properties": {
-        "url": {
-          "format": "uri",
-          "type": "string"
+        "package_name": {
+          "description": "npm package or Python distribution name; null for other types.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
-        "expires_at": {
-          "format": "date-time",
-          "type": "string"
-        },
+        "module_path": {
+          "description": "Go module path; null for other types.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "file_count": {
+      "description": "Files in the package.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "archive": {
+      "description": "The ZIP that downloadPackage returns. Its bytes are stable, so verify a download against sha256.",
+      "properties": {
         "sha256": {
-          "description": "SHA-256 of the downloaded ZIP bytes.",
+          "description": "SHA-256 of the ZIP bytes.",
           "pattern": "^[a-f0-9]{64}$",
           "type": "string"
         },
         "size_bytes": {
-          "minimum": 0,
-          "type": "integer"
-        },
-        "file_count": {
           "minimum": 0,
           "type": "integer"
         }
@@ -14187,14 +14323,13 @@ Output schema:
       "type": "object"
     },
     "claim": {
-      "description": "Anonymous, URL-sourced generations only. A link a signed-in person can open to turn this run into a project in their organization (same Spec, Target, and config). Lasts seven days. Null for inline Specs; absent on keyed calls.",
+      "description": "Anonymous Packages from a public URL Spec without source headers only. Sign in through claim.url within seven days to save the Spec, type, and config as a Project. Null otherwise.",
       "anyOf": [
-        {
-          "type": "null"
-        },
         {
           "properties": {
             "url": {
+              "format": "uri",
+              "description": "Link a signed-in person opens to save this run as a Project in their organization.",
               "type": "string"
             },
             "expires_at": {
@@ -14203,8 +14338,276 @@ Output schema:
             }
           },
           "type": "object"
+        },
+        {
+          "type": "null"
         }
       ]
+    },
+    "expires_at": {
+      "format": "date-time",
+      "description": "When the Package and its files stop being readable.",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "description": "Equal to created_at; a Package does not change after it is created.",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Server-generated identifier used to correlate this response with Typeship logs.",
+      "examples": [
+        "req_3k8m1v6q9p2d7h4c"
+      ],
+      "pattern": "^req_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "access_token": {
+      "description": "Reads this Package, and only this Package, until expires_at. Send it in the Package-Token header. Returned only by createPackage and its replays; keep it private.",
+      "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+### `packages_get`
+
+Get a Package
+
+`GET /packages/{package_id}`
+
+Safety: **read** · Authentication: **optional**
+
+Returns one Package until it expires. Send the Package's access token in `Package-Token`, or an API key from the organization that created it.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "package_id": {
+      "description": "Unique identifier for a Package.",
+      "examples": [
+        "pkg_8m3q7v1k5p2d9h4c"
+      ],
+      "pattern": "^pkg_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "Package-Token": {
+      "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
+      "type": "string",
+      "description": "The access_token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  },
+  "required": [
+    "package_id"
+  ]
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "packages_get",
+    "arguments": {
+      "package_id": "pkg_8m3q7v1k5p2d9h4c"
+    }
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "properties": {
+    "id": {
+      "description": "Unique identifier for a Package.",
+      "examples": [
+        "pkg_8m3q7v1k5p2d9h4c"
+      ],
+      "pattern": "^pkg_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "object": {
+      "const": "package",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "cli",
+        "mcp",
+        "typescript_sdk",
+        "python_sdk",
+        "go_sdk"
+      ],
+      "description": "Package type selected by a Target. Several Targets may use the same type. The CLI is a self-contained command-line package and requires no SDK Target.",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed"
+      ],
+      "description": "Generation finished; a Package is created only when it succeeds.",
+      "type": "string"
+    },
+    "identity": {
+      "description": "Registry identity the package was generated with, with the same field names as a repository Delivery.",
+      "properties": {
+        "package_name": {
+          "description": "npm package or Python distribution name; null for other types.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "module_path": {
+          "description": "Go module path; null for other types.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "file_count": {
+      "description": "Files in the package.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "archive": {
+      "description": "The ZIP that downloadPackage returns. Its bytes are stable, so verify a download against sha256.",
+      "properties": {
+        "sha256": {
+          "description": "SHA-256 of the ZIP bytes.",
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "warnings": {
+      "items": {
+        "properties": {
+          "code": {
+            "description": "Stable machine-readable warning code.",
+            "type": "string"
+          },
+          "message": {
+            "description": "Human-readable explanation.",
+            "type": "string"
+          },
+          "operation": {
+            "description": "METHOD/path of the affected operation, when applicable.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "coverage": {
+      "properties": {
+        "generated_count": {
+          "description": "Operations in the package.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "omitted_count": {
+          "description": "Operations left out of the package.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "total_count": {
+          "description": "Operations in the Spec.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "omitted_operations": {
+          "description": "METHOD/path identities of operations omitted from the package.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reason": {
+          "enum": [
+            "anonymous",
+            "free_plan"
+          ],
+          "description": "Present when a plan or anonymous limit omitted operations.",
+          "type": "string"
+        },
+        "signup_url": {
+          "format": "uri",
+          "description": "Sign-up link for anonymous capped runs.",
+          "type": "string"
+        },
+        "upgrade_url": {
+          "format": "uri",
+          "description": "Upgrade link for capped signed-in runs.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "claim": {
+      "description": "Anonymous Packages from a public URL Spec without source headers only. Sign in through claim.url within seven days to save the Spec, type, and config as a Project. Null otherwise.",
+      "anyOf": [
+        {
+          "properties": {
+            "url": {
+              "format": "uri",
+              "description": "Link a signed-in person opens to save this run as a Project in their organization.",
+              "type": "string"
+            },
+            "expires_at": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "format": "date-time",
+      "description": "When the Package and its files stop being readable.",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "description": "Equal to created_at; a Package does not change after it is created.",
+      "type": "string"
     },
     "request_id": {
       "description": "Server-generated identifier used to correlate this response with Typeship logs.",
@@ -14221,15 +14624,13 @@ Output schema:
 
 ### `packages_download`
 
-Download a generated package
+Download a Package
 
-`GET /generate/download`
+`GET /packages/{package_id}/download`
 
-Safety: **read** · Authentication: **none**
+Safety: **read** · Authentication: **optional**
 
-Download the complete ZIP referenced by the `download.url` that `generatePackage` returns. Pass the token from that URL. No API key is needed; the token grants access only to that exact package until its replay window expires. Keep the token private.
-
-The response is the ZIP's binary bytes; save them to a file. Verify the ZIP against `download.sha256` before extracting it into an empty directory. Expired or invalid tokens return `404`; a new generation creates a new download.
+Returns the Package's files as one ZIP with package-relative paths. Save the bytes to a file, verify them against `archive.sha256`, and extract into an empty directory. Reading does not generate again or extend `expires_at`.
 
 Input schema:
 
@@ -14237,13 +14638,18 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "token": {
-      "minLength": 43,
-      "maxLength": 43,
-      "pattern": "^[A-Za-z0-9_-]{43}$",
+    "package_id": {
+      "description": "Unique identifier for a Package.",
+      "examples": [
+        "pkg_8m3q7v1k5p2d9h4c"
+      ],
+      "pattern": "^pkg_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "Package-Token": {
+      "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
       "type": "string",
-      "example": "parcel_download_example_token_1234567890123",
-      "description": "Private download token from download.url in the generation result."
+      "description": "The access_token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
     },
     "fields": {
       "type": "array",
@@ -14254,7 +14660,7 @@ Input schema:
     }
   },
   "required": [
-    "token"
+    "package_id"
   ]
 }
 ```
@@ -14267,11 +14673,173 @@ Example `tools/call` parameters:
   "arguments": {
     "operation": "packages_download",
     "arguments": {
-      "token": "parcel_download_example_token_1234567890123"
+      "package_id": "pkg_8m3q7v1k5p2d9h4c"
     }
   }
 }
 ```
+
+## packages.files
+
+### `packages_files_list`
+
+List a Package's files
+
+`GET /packages/{package_id}/files`
+
+Safety: **read** · Authentication: **optional**
+
+Lists the Package's files, ordered by path, without content. Read a file with getFile and the same credential, or download every file at once with downloadPackage.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "package_id": {
+      "description": "Unique identifier for a Package.",
+      "examples": [
+        "pkg_8m3q7v1k5p2d9h4c"
+      ],
+      "pattern": "^pkg_[a-z0-9]{16}$",
+      "type": "string"
+    },
+    "limit": {
+      "default": 20,
+      "minimum": 1,
+      "maximum": 100,
+      "type": "integer",
+      "description": "Maximum number of resources to return. Omit for 20; otherwise supply base-10 digits representing an integer from 1 to 100. Empty, malformed, or out-of-range values return 400 input_invalid. List query parameters must appear only once; repeated or unrecognized parameters return 400 query_param_invalid. Default: 20."
+    },
+    "cursor": {
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "type": "string",
+      "description": "Opaque cursor from the preceding page's next_cursor. Valid only for the same organization, operation, filters, and ordering that issued it. Omit to start at the first page. Empty or malformed cursors, and cursors issued for different filters, return 400 cursor_invalid; start again from the first page. Repeated cursors return 400 query_param_invalid. The page limit may change between requests."
+    },
+    "Package-Token": {
+      "pattern": "^pkt_[A-Za-z0-9_-]{43}$",
+      "type": "string",
+      "description": "The access_token createPackage returned. Reads that one Package and its files without an API key until the Package expires. Not needed with an API key from the organization that created it."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Result keys to keep, as dotted paths, applied to each item (e.g. [\"id\",\"name\"]). Omit for the whole result. Keeps responses small."
+    }
+  },
+  "required": [
+    "package_id"
+  ]
+}
+```
+
+Example `tools/call` parameters:
+
+```json
+{
+  "name": "execute",
+  "arguments": {
+    "operation": "packages_files_list",
+    "arguments": {
+      "package_id": "pkg_8m3q7v1k5p2d9h4c"
+    }
+  }
+}
+```
+
+Output schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "properties": {
+          "id": {
+            "description": "Unique identifier for one immutable file snapshot. An ID always returns the same bytes: a Spec Revision, a Generation, and each Draft side name their own file IDs, and a new Draft commit gets new IDs.",
+            "examples": [
+              "file_4k8m2v7q1p9d5h6c"
+            ],
+            "pattern": "^file_[a-z0-9]{16}$",
+            "type": "string"
+          },
+          "object": {
+            "const": "file",
+            "type": "string"
+          },
+          "path": {
+            "description": "Path within the Spec Revision, Generation package, or Target package.",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sha256": {
+            "description": "Digest of the complete file.",
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "encoding": {
+            "enum": [
+              "utf8",
+              "base64"
+            ],
+            "description": "utf8: content is text. base64: content is base64-encoded binary bytes.",
+            "type": "string"
+          },
+          "mode": {
+            "description": "Git file mode for package files; null for Spec source files.",
+            "anyOf": [
+              {
+                "enum": [
+                  "100644",
+                  "100755",
+                  "120000"
+                ],
+                "description": "Git file mode. 100755 is executable; 120000 is a symbolic link whose content is its target.",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "description": "When Typeship first issued this file ID.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "hasMore": {
+      "type": "boolean",
+      "description": "Whether another page exists"
+    },
+    "nextPage": {
+      "type": "object",
+      "description": "Arguments that fetch the next page; pass them to this tool",
+      "additionalProperties": true
+    },
+    "truncated": {
+      "type": "object",
+      "description": "Present when the page was cut to fit the result size cap: how many items were omitted and how to get them",
+      "additionalProperties": true
+    }
+  }
+}
+```
+
+Results contain `items` and `hasMore`. When another page exists, `nextPage` contains the arguments to pass to the same operation to continue.
 
 ## organization
 
