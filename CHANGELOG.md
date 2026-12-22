@@ -4,6 +4,13 @@
 
 
 
+## 0.25.0 (2026-12-22) (1 breaking)
+
+### Changed
+- `targets.create()`
+  - `documentation-changed`: summary or description changed
+  - **breaking** `error-added`: 502: BadGatewayError
+
 ## 0.24.0 (2026-12-22) (44 breaking)
 
 ### Added
