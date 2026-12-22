@@ -76,7 +76,8 @@ export function identityFetch(apiBaseUrl: string): typeof fetch {
 
 type IdentityResult = { ok: boolean; data?: unknown; error?: { status?: number } };
 export async function identityResult(client: unknown, operation: { resource: string; method: string }): Promise<IdentityResult> {
-  const target = (client as Record<string, Record<string, () => Promise<unknown>>>)[operation.resource];
+  // A sub-resource's path is dotted (accounts.profile): walk it.
+  const target = operation.resource.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], client) as Record<string, () => Promise<unknown>> | undefined;
   if (!target?.[operation.method]) throw new Error("The configured identity operation is not available in this package.");
   try {
     return { ok: true, data: await target[operation.method]!() };
