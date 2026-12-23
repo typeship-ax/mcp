@@ -15872,6 +15872,7 @@ Output schema:
             "2.0",
             "3.0",
             "3.1",
+            "3.2",
             null
           ],
           "description": "The OpenAPI or Swagger major and minor version the Spec declares. A Swagger 2.0 Spec reports 2.0 and is converted to OpenAPI 3 before generation. Null for GraphQL.",
@@ -16196,6 +16197,7 @@ Output schema:
             "2.0",
             "3.0",
             "3.1",
+            "3.2",
             null
           ],
           "description": "The OpenAPI or Swagger major and minor version the Spec declares. A Swagger 2.0 Spec reports 2.0 and is converted to OpenAPI 3 before generation. Null for GraphQL.",

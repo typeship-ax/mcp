@@ -536,12 +536,14 @@ export async function handleRpc(server: McpServer, incoming: unknown, protocolVe
  * whether to ask before calling. Only the whole name counts, so getOrCreate is
  * a write. So are query, which runs whatever SQL it is given on APIs such as
  * Cloudflare D1, and read, which marks something read. */
-const READ_METHOD_NAME = /^(list|search|get|find|count|lookup|retrieve|fetch|check|preview|validate|describe)(?![a-z])/i;
+const READ_METHOD_NAME = /^(list|search|get|find|count|lookup|retrieve|fetch|check|preview|validate|describe)\d*$/i;
+
 /** Words that make a GET a write, first in its name or with no read verb: Slack
  * declares views.publish, apps.uninstall and auth.revoke as GETs. A read taken
  * for a write only asks for approval; a write taken for a read would run
- * without it. */
-const WRITE_VERB = /^(create|add|insert|update|upsert|set|save|send|share|publish|submit|upload|import|install|uninstall|enable|activate|reset|restore|clear|flush|logout|trigger|run|execute|start|stop|pause|resume|restart|reboot|open|push|join|leave|kick|ban|subscribe|unsubscribe|register|unregister|approve|mark|move|rename|rotate|refresh|sync)$/i;
+ * without it. Words that are mostly nouns in a GET, such as exchange, credit
+ * and invoice, are left out: exchangeRates reads. */
+const WRITE_VERB = /^(create|add|insert|update|upsert|set|save|send|share|publish|submit|upload|import|install|uninstall|enable|activate|reset|restore|clear|flush|logout|trigger|run|execute|start|stop|pause|resume|restart|reboot|open|push|join|leave|kick|ban|subscribe|unsubscribe|register|unregister|approve|mark|move|rename|rotate|refresh|sync|pay|charge|refund|capture|authorize|payout|transfer|withdraw|deposit|settle|collect|redeem|reverse|convert|swap|buy|sell|purchase|checkout|reserve|confirm|accept|decline|deny|dismiss|acknowledge|complete|finish|finalize|fulfill|ship|reissue|block|unblock|freeze|unfreeze|lock|unlock|suspend|reinstate|attach|connect|unlink|assign|unassign|grant|invite|notify|vote|reply|follow|unfollow|replay|retry|requeue|resend|deploy|rollback|promote|merge|clone|copy|duplicate|generate|apply|launch|simulate|enroll|onboard|request|edit|modify|patch|replace|write|append|put|adjust|increment|decrement|empty|wipe|erase|drop|kill|abort|halt)$/i;
 const READ_VERB = /^(get|list|find|fetch|retrieve|describe|search|count|lookup|read|download|export|show|check|preview|validate|is|has|can)$/i;
 /** Words in a method name that destroy or disable what it touches. Matched
  * against each whole word of the name, so cancel, deleteAccount, issueDelete
@@ -551,6 +553,20 @@ const DESTRUCTIVE_NAME = /^(delete|remove|destroy|purge|archive|cancel|revoke|di
 /** A method name's words: camelCase, PascalCase, snake_case and dotted. */
 function nameWords(name: string): string[] {
   return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/[^A-Za-z0-9]+/);
+}
+
+/** Is this one word a verb that changes data? A digit after it, as in
+ * import2AList, does not hide it. */
+function writeWord(word: string): boolean {
+  return [WRITE_VERB, DESTRUCTIVE_NAME].some((verbs) => verbs.test(word.replace(/\d+$/, "")));
+}
+
+/** Does a POST's name say that it only reads? It starts with a read verb, and
+ * nothing after that is a second action: searchOrders reads, and refundAList,
+ * checkAndCancel and check3dsThenCapture do not. */
+export function namedLikeRead(name: string): boolean {
+  const [verb, ...rest] = nameWords(name);
+  return READ_METHOD_NAME.test(verb!) && !rest.some((word) => writeWord(word) || /^(and|or|then)$/i.test(word));
 }
 
 /** A word after "can" names a permission, not the action: GitHub's
@@ -568,8 +584,7 @@ export function isReadOperation(op: { httpMethod: string; method?: string; graph
   if (op.graphql) return op.graphql.kind === "query";
   if (m === "GET" || m === "HEAD") {
     const words = nameWords((op.method ?? "").replace(/(log|sign)[-_]?(out|off)/i, "logout"));
-    const writes = (word: string) => WRITE_VERB.test(word) || DESTRUCTIVE_NAME.test(word);
-    return !writes(words[0]!) && (words.some((word) => READ_VERB.test(word)) || !words.some(writes));
+    return !writeWord(words[0]!) && (words.some((word) => READ_VERB.test(word)) || !words.some(writeWord));
   }
   return m === "POST" && op.method !== undefined && READ_METHOD_NAME.test(op.method);
 }

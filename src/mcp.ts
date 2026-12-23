@@ -284,7 +284,7 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
   };
   try {
     // A sub-resource's path is dotted (customers.cards): walk it.
-    const target = op.resource.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], client) as Record<string, (...a: unknown[]) => unknown>;
+    const target = (op.clientPath ?? op.resource).split(".").reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], client) as Record<string, (...a: unknown[]) => unknown>;
     let result = await asApiResult(target[op.method]!(...callArgs) as Promise<unknown>);
     if (!result.ok) return errorOutcome(result.error, errorContext);
     if (op.httpMethod === "POST" && op.path === "/projects/{project_id}/generate") {
