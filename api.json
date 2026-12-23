@@ -228,167 +228,220 @@
     "goCommands": [],
     "operations": [
       {
-        "tool": "projects_create"
+        "tool": "projects_create",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "projects_list"
+        "tool": "projects_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "projects_get"
+        "tool": "projects_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "projects_update"
+        "tool": "projects_update",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "projects_delete"
+        "tool": "projects_delete",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "projects_generate"
+        "tool": "projects_generate",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "specs_list"
+        "tool": "specs_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "specs_get"
+        "tool": "specs_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "specs_update"
+        "tool": "specs_update",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "specs_refresh"
+        "tool": "specs_refresh",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "spec_revisions_list"
+        "tool": "spec_revisions_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "spec_revisions_get"
+        "tool": "spec_revisions_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "spec_revisions_files_list"
+        "tool": "spec_revisions_files_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "targets_create"
+        "tool": "targets_create",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "targets_list"
+        "tool": "targets_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "targets_get"
+        "tool": "targets_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "targets_update"
+        "tool": "targets_update",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "targets_delete"
+        "tool": "targets_delete",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "targets_adopt"
+        "tool": "targets_adopt",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "deliveries_create"
+        "tool": "deliveries_create",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "deliveries_list"
+        "tool": "deliveries_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "deliveries_get"
+        "tool": "deliveries_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "deliveries_update"
+        "tool": "deliveries_update",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "deliveries_delete"
+        "tool": "deliveries_delete",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "generations_get"
+        "tool": "generations_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "generations_list"
+        "tool": "generations_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "generations_files_list"
+        "tool": "generations_files_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "authentication_checks_list"
+        "tool": "authentication_checks_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "authentication_checks_create"
+        "tool": "authentication_checks_create",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "authentication_checks_get"
+        "tool": "authentication_checks_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "hosted_origins_list"
+        "tool": "hosted_origins_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "hosted_origins_get"
+        "tool": "hosted_origins_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "hosted_origins_verify"
+        "tool": "hosted_origins_verify",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "drafts_list"
+        "tool": "drafts_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "drafts_get"
+        "tool": "drafts_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "drafts_update"
+        "tool": "drafts_update",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "drafts_resolve"
+        "tool": "drafts_resolve",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "drafts_recover"
+        "tool": "drafts_recover",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "drafts_files_list"
+        "tool": "drafts_files_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "releases_list"
+        "tool": "releases_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "releases_get"
+        "tool": "releases_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "releases_retry"
+        "tool": "releases_retry",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "files_get"
+        "tool": "files_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "packages_create"
+        "tool": "packages_create",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "packages_get"
+        "tool": "packages_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "packages_download"
+        "tool": "packages_download",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "packages_files_list"
+        "tool": "packages_files_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "organization_get"
+        "tool": "organization_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "repositories_list"
+        "tool": "repositories_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "api_keys_list"
+        "tool": "api_keys_list",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "api_keys_create"
+        "tool": "api_keys_create",
+        "listedTool": "typeship_api_write"
       },
       {
-        "tool": "api_keys_get"
+        "tool": "api_keys_get",
+        "listedTool": "typeship_api_read"
       },
       {
-        "tool": "api_keys_revoke"
+        "tool": "api_keys_revoke",
+        "listedTool": "typeship_api_write"
       }
     ],
     "executableName": "typeship",
-    "toolMode": "meta",
+    "detailsTool": "typeship_api_details",
     "operationSpecs": [
       {
         "resource": "projects",
@@ -978,10 +1031,10 @@
   "operations": [
     {
       "operation": "projects.create",
-      "signature": "execute(projects_create, arguments)",
+      "signature": "typeship_api_write(projects_create, arguments)",
       "tool": "projects_create",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "projects_create",
           "arguments": {
@@ -1095,7 +1148,7 @@
                         "type": "string"
                       },
                       "inline": {
-                        "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 10 MB by URL. An inline Spec cannot reference other documents.",
+                        "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 20 MB by URL. An inline Spec cannot reference other documents.",
                         "minLength": 1,
                         "type": "string"
                       }
@@ -2140,10 +2193,10 @@
     },
     {
       "operation": "projects.list",
-      "signature": "execute(projects_list, arguments)",
+      "signature": "typeship_api_read(projects_list, arguments)",
       "tool": "projects_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "projects_list",
           "arguments": {}
@@ -2340,10 +2393,10 @@
     },
     {
       "operation": "projects.get",
-      "signature": "execute(projects_get, arguments)",
+      "signature": "typeship_api_read(projects_get, arguments)",
       "tool": "projects_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "projects_get",
           "arguments": {
@@ -2527,10 +2580,10 @@
     },
     {
       "operation": "projects.update",
-      "signature": "execute(projects_update, arguments)",
+      "signature": "typeship_api_write(projects_update, arguments)",
       "tool": "projects_update",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "projects_update",
           "arguments": {
@@ -3195,10 +3248,10 @@
     },
     {
       "operation": "projects.delete",
-      "signature": "execute(projects_delete, arguments)",
+      "signature": "typeship_api_write(projects_delete, arguments)",
       "tool": "projects_delete",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "projects_delete",
           "arguments": {
@@ -3284,10 +3337,10 @@
     },
     {
       "operation": "projects.generate",
-      "signature": "execute(projects_generate, arguments)",
+      "signature": "typeship_api_write(projects_generate, arguments)",
       "tool": "projects_generate",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "projects_generate",
           "arguments": {
@@ -3561,10 +3614,10 @@
     },
     {
       "operation": "specs.list",
-      "signature": "execute(specs_list, arguments)",
+      "signature": "typeship_api_read(specs_list, arguments)",
       "tool": "specs_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "specs_list",
           "arguments": {}
@@ -3837,10 +3890,10 @@
     },
     {
       "operation": "specs.get",
-      "signature": "execute(specs_get, arguments)",
+      "signature": "typeship_api_read(specs_get, arguments)",
       "tool": "specs_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "specs_get",
           "arguments": {
@@ -4183,10 +4236,10 @@
     },
     {
       "operation": "specs.update",
-      "signature": "execute(specs_update, arguments)",
+      "signature": "typeship_api_write(specs_update, arguments)",
       "tool": "specs_update",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "specs_update",
           "arguments": {
@@ -4287,7 +4340,7 @@
                     "type": "string"
                   },
                   "inline": {
-                    "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 10 MB by URL. An inline Spec cannot reference other documents.",
+                    "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 20 MB by URL. An inline Spec cannot reference other documents.",
                     "minLength": 1,
                     "type": "string"
                   }
@@ -4816,10 +4869,10 @@
     },
     {
       "operation": "specs.refresh",
-      "signature": "execute(specs_refresh, arguments)",
+      "signature": "typeship_api_write(specs_refresh, arguments)",
       "tool": "specs_refresh",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "specs_refresh",
           "arguments": {
@@ -5167,10 +5220,10 @@
     },
     {
       "operation": "specRevisions.list",
-      "signature": "execute(spec_revisions_list, arguments)",
+      "signature": "typeship_api_read(spec_revisions_list, arguments)",
       "tool": "spec_revisions_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "spec_revisions_list",
           "arguments": {}
@@ -5335,10 +5388,10 @@
     },
     {
       "operation": "specRevisions.get",
-      "signature": "execute(spec_revisions_get, arguments)",
+      "signature": "typeship_api_read(spec_revisions_get, arguments)",
       "tool": "spec_revisions_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "spec_revisions_get",
           "arguments": {
@@ -5492,10 +5545,10 @@
     },
     {
       "operation": "specRevisions.files.list",
-      "signature": "execute(spec_revisions_files_list, arguments)",
+      "signature": "typeship_api_read(spec_revisions_files_list, arguments)",
       "tool": "spec_revisions_files_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "spec_revisions_files_list",
           "arguments": {
@@ -5649,10 +5702,10 @@
     },
     {
       "operation": "targets.create",
-      "signature": "execute(targets_create, arguments)",
+      "signature": "typeship_api_write(targets_create, arguments)",
       "tool": "targets_create",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "targets_create",
           "arguments": {
@@ -6605,10 +6658,10 @@
     },
     {
       "operation": "targets.list",
-      "signature": "execute(targets_list, arguments)",
+      "signature": "typeship_api_read(targets_list, arguments)",
       "tool": "targets_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "targets_list",
           "arguments": {}
@@ -6921,10 +6974,10 @@
     },
     {
       "operation": "targets.get",
-      "signature": "execute(targets_get, arguments)",
+      "signature": "typeship_api_read(targets_get, arguments)",
       "tool": "targets_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "targets_get",
           "arguments": {
@@ -7261,10 +7314,10 @@
     },
     {
       "operation": "targets.update",
-      "signature": "execute(targets_update, arguments)",
+      "signature": "typeship_api_write(targets_update, arguments)",
       "tool": "targets_update",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "targets_update",
           "arguments": {
@@ -8070,10 +8123,10 @@
     },
     {
       "operation": "targets.delete",
-      "signature": "execute(targets_delete, arguments)",
+      "signature": "typeship_api_write(targets_delete, arguments)",
       "tool": "targets_delete",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "targets_delete",
           "arguments": {
@@ -8159,10 +8212,10 @@
     },
     {
       "operation": "targets.adopt",
-      "signature": "execute(targets_adopt, arguments)",
+      "signature": "typeship_api_write(targets_adopt, arguments)",
       "tool": "targets_adopt",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "targets_adopt",
           "arguments": {
@@ -8584,10 +8637,10 @@
     },
     {
       "operation": "deliveries.create",
-      "signature": "execute(deliveries_create, arguments)",
+      "signature": "typeship_api_write(deliveries_create, arguments)",
       "tool": "deliveries_create",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "deliveries_create",
           "arguments": {
@@ -8989,10 +9042,10 @@
     },
     {
       "operation": "deliveries.list",
-      "signature": "execute(deliveries_list, arguments)",
+      "signature": "typeship_api_read(deliveries_list, arguments)",
       "tool": "deliveries_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "deliveries_list",
           "arguments": {}
@@ -9265,10 +9318,10 @@
     },
     {
       "operation": "deliveries.get",
-      "signature": "execute(deliveries_get, arguments)",
+      "signature": "typeship_api_read(deliveries_get, arguments)",
       "tool": "deliveries_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "deliveries_get",
           "arguments": {
@@ -9543,10 +9596,10 @@
     },
     {
       "operation": "deliveries.update",
-      "signature": "execute(deliveries_update, arguments)",
+      "signature": "typeship_api_write(deliveries_update, arguments)",
       "tool": "deliveries_update",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "deliveries_update",
           "arguments": {
@@ -9903,10 +9956,10 @@
     },
     {
       "operation": "deliveries.delete",
-      "signature": "execute(deliveries_delete, arguments)",
+      "signature": "typeship_api_write(deliveries_delete, arguments)",
       "tool": "deliveries_delete",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "deliveries_delete",
           "arguments": {
@@ -9990,10 +10043,10 @@
     },
     {
       "operation": "generations.get",
-      "signature": "execute(generations_get, arguments)",
+      "signature": "typeship_api_read(generations_get, arguments)",
       "tool": "generations_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "generations_get",
           "arguments": {
@@ -10224,10 +10277,10 @@
     },
     {
       "operation": "generations.list",
-      "signature": "execute(generations_list, arguments)",
+      "signature": "typeship_api_read(generations_list, arguments)",
       "tool": "generations_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "generations_list",
           "arguments": {}
@@ -10517,10 +10570,10 @@
     },
     {
       "operation": "generations.files.list",
-      "signature": "execute(generations_files_list, arguments)",
+      "signature": "typeship_api_read(generations_files_list, arguments)",
       "tool": "generations_files_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "generations_files_list",
           "arguments": {
@@ -10665,10 +10718,10 @@
     },
     {
       "operation": "authenticationChecks.list",
-      "signature": "execute(authentication_checks_list, arguments)",
+      "signature": "typeship_api_read(authentication_checks_list, arguments)",
       "tool": "authentication_checks_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "authentication_checks_list",
           "arguments": {}
@@ -10905,10 +10958,10 @@
     },
     {
       "operation": "authenticationChecks.create",
-      "signature": "execute(authentication_checks_create, arguments)",
+      "signature": "typeship_api_write(authentication_checks_create, arguments)",
       "tool": "authentication_checks_create",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "authentication_checks_create",
           "arguments": {
@@ -11220,10 +11273,10 @@
     },
     {
       "operation": "authenticationChecks.get",
-      "signature": "execute(authentication_checks_get, arguments)",
+      "signature": "typeship_api_read(authentication_checks_get, arguments)",
       "tool": "authentication_checks_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "authentication_checks_get",
           "arguments": {
@@ -11411,10 +11464,10 @@
     },
     {
       "operation": "hostedOrigins.list",
-      "signature": "execute(hosted_origins_list, arguments)",
+      "signature": "typeship_api_read(hosted_origins_list, arguments)",
       "tool": "hosted_origins_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "hosted_origins_list",
           "arguments": {}
@@ -11605,10 +11658,10 @@
     },
     {
       "operation": "hostedOrigins.get",
-      "signature": "execute(hosted_origins_get, arguments)",
+      "signature": "typeship_api_read(hosted_origins_get, arguments)",
       "tool": "hosted_origins_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "hosted_origins_get",
           "arguments": {
@@ -11760,10 +11813,10 @@
     },
     {
       "operation": "hostedOrigins.verify",
-      "signature": "execute(hosted_origins_verify, arguments)",
+      "signature": "typeship_api_write(hosted_origins_verify, arguments)",
       "tool": "hosted_origins_verify",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "hosted_origins_verify",
           "arguments": {
@@ -11915,10 +11968,10 @@
     },
     {
       "operation": "drafts.list",
-      "signature": "execute(drafts_list, arguments)",
+      "signature": "typeship_api_read(drafts_list, arguments)",
       "tool": "drafts_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "drafts_list",
           "arguments": {}
@@ -12285,10 +12338,10 @@
     },
     {
       "operation": "drafts.get",
-      "signature": "execute(drafts_get, arguments)",
+      "signature": "typeship_api_read(drafts_get, arguments)",
       "tool": "drafts_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "drafts_get",
           "arguments": {
@@ -12627,10 +12680,10 @@
     },
     {
       "operation": "drafts.update",
-      "signature": "execute(drafts_update, arguments)",
+      "signature": "typeship_api_write(drafts_update, arguments)",
       "tool": "drafts_update",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "drafts_update",
           "arguments": {
@@ -12980,10 +13033,10 @@
     },
     {
       "operation": "drafts.resolve",
-      "signature": "execute(drafts_resolve, arguments)",
+      "signature": "typeship_api_write(drafts_resolve, arguments)",
       "tool": "drafts_resolve",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "drafts_resolve",
           "arguments": {
@@ -13448,10 +13501,10 @@
     },
     {
       "operation": "drafts.recover",
-      "signature": "execute(drafts_recover, arguments)",
+      "signature": "typeship_api_write(drafts_recover, arguments)",
       "tool": "drafts_recover",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "drafts_recover",
           "arguments": {
@@ -13811,10 +13864,10 @@
     },
     {
       "operation": "drafts.files.list",
-      "signature": "execute(drafts_files_list, arguments)",
+      "signature": "typeship_api_read(drafts_files_list, arguments)",
       "tool": "drafts_files_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "drafts_files_list",
           "arguments": {
@@ -14080,10 +14133,10 @@
     },
     {
       "operation": "releases.list",
-      "signature": "execute(releases_list, arguments)",
+      "signature": "typeship_api_read(releases_list, arguments)",
       "tool": "releases_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "releases_list",
           "arguments": {}
@@ -14511,10 +14564,10 @@
     },
     {
       "operation": "releases.get",
-      "signature": "execute(releases_get, arguments)",
+      "signature": "typeship_api_read(releases_get, arguments)",
       "tool": "releases_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "releases_get",
           "arguments": {
@@ -14907,10 +14960,10 @@
     },
     {
       "operation": "releases.retry",
-      "signature": "execute(releases_retry, arguments)",
+      "signature": "typeship_api_write(releases_retry, arguments)",
       "tool": "releases_retry",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "releases_retry",
           "arguments": {
@@ -15313,10 +15366,10 @@
     },
     {
       "operation": "files.get",
-      "signature": "execute(files_get, arguments)",
+      "signature": "typeship_api_read(files_get, arguments)",
       "tool": "files_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "files_get",
           "arguments": {
@@ -15462,10 +15515,10 @@
     },
     {
       "operation": "packages.create",
-      "signature": "execute(packages_create, arguments)",
+      "signature": "typeship_api_write(packages_create, arguments)",
       "tool": "packages_create",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "packages_create",
           "arguments": {
@@ -15565,7 +15618,7 @@
                     "type": "string"
                   },
                   "inline": {
-                    "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 10 MB by URL. An inline Spec cannot reference other documents.",
+                    "description": "Raw Spec text (OpenAPI JSON or YAML, or GraphQL SDL). Up to 4 MB, because the request body carries it; send Specs up to 20 MB by URL. An inline Spec cannot reference other documents.",
                     "minLength": 1,
                     "type": "string"
                   }
@@ -16727,10 +16780,10 @@
     },
     {
       "operation": "packages.get",
-      "signature": "execute(packages_get, arguments)",
+      "signature": "typeship_api_read(packages_get, arguments)",
       "tool": "packages_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "packages_get",
           "arguments": {
@@ -17042,10 +17095,10 @@
     },
     {
       "operation": "packages.download",
-      "signature": "execute(packages_download, arguments)",
+      "signature": "typeship_api_read(packages_download, arguments)",
       "tool": "packages_download",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "packages_download",
           "arguments": {
@@ -17100,10 +17153,10 @@
     },
     {
       "operation": "packages.files.list",
-      "signature": "execute(packages_files_list, arguments)",
+      "signature": "typeship_api_read(packages_files_list, arguments)",
       "tool": "packages_files_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "packages_files_list",
           "arguments": {
@@ -17254,10 +17307,10 @@
     },
     {
       "operation": "organization.get",
-      "signature": "execute(organization_get, arguments)",
+      "signature": "typeship_api_read(organization_get, arguments)",
       "tool": "organization_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "organization_get",
           "arguments": {}
@@ -17386,10 +17439,10 @@
     },
     {
       "operation": "repositories.list",
-      "signature": "execute(repositories_list, arguments)",
+      "signature": "typeship_api_read(repositories_list, arguments)",
       "tool": "repositories_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "repositories_list",
           "arguments": {}
@@ -17491,10 +17544,10 @@
     },
     {
       "operation": "apiKeys.list",
-      "signature": "execute(api_keys_list, arguments)",
+      "signature": "typeship_api_read(api_keys_list, arguments)",
       "tool": "api_keys_list",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "api_keys_list",
           "arguments": {}
@@ -17615,10 +17668,10 @@
     },
     {
       "operation": "apiKeys.create",
-      "signature": "execute(api_keys_create, arguments)",
+      "signature": "typeship_api_write(api_keys_create, arguments)",
       "tool": "api_keys_create",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "api_keys_create",
           "arguments": {
@@ -17723,10 +17776,10 @@
     },
     {
       "operation": "apiKeys.get",
-      "signature": "execute(api_keys_get, arguments)",
+      "signature": "typeship_api_read(api_keys_get, arguments)",
       "tool": "api_keys_get",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_read",
         "arguments": {
           "operation": "api_keys_get",
           "arguments": {
@@ -17826,10 +17879,10 @@
     },
     {
       "operation": "apiKeys.revoke",
-      "signature": "execute(api_keys_revoke, arguments)",
+      "signature": "typeship_api_write(api_keys_revoke, arguments)",
       "tool": "api_keys_revoke",
       "example_call": {
-        "name": "execute",
+        "name": "typeship_api_write",
         "arguments": {
           "operation": "api_keys_revoke",
           "arguments": {

@@ -1,5 +1,5 @@
 /**
- * Named input types for the docs surfaces (MCP read_docs, the CLI's docs
+ * Named input types for the docs surfaces (the MCP details tool, the CLI's docs
  * command): a type's reference by name, and an argument path such as
  * "filter.team.key" resolved to its type. Each type is described once with
  * its fields typed by name, so a lookup is bounded and every type it

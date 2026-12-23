@@ -28,7 +28,7 @@ import {
   DEFAULT_MAX_RESULT_CHARS, SUPPORTED_PROTOCOL_VERSIONS, McpAccountLinkRequired, argumentName, argumentsError, asJsonRpc, binaryOutcome, callSharedTool, checkRequestHeaders,
   createStdioRpcHandler, dataOutcome, directConfirmationPrompt, errorOutcome, handleRpc, hiddenOperations, isRpcOutcome, pageOutcome, parseIncludeList, prepareCall, resolveReferences, serverInstructions,
   requiredScopes, sentScopes, takeCancelled, textError, toolDefinitions, unmatchedIncludes, unsupportedAuthOutcome, visibleOps,
-  type ArgumentIssue, type DocsSource, type McpServer, type OpLike, type RpcOutcome, type ToolOutcome,
+  type ArgumentIssue, type DocsSource, type McpServer, type ApiTools, type OpLike, type RpcOutcome, type ToolOutcome,
 } from "./mcp-protocol.js";
 import { fetchDocsText } from "./docs.js";
 import { assertCredentialDestination, assertStoredIdentity, oauthSessionToken, sessionCredential } from "./oauth-session.js";
@@ -61,9 +61,11 @@ const BASIC: { envUser: string; envPass: string } | null = null;
 const ENVIRONMENTS: Record<string, string> = {};
 const DOCS_URL_DEFAULT: string | null = "https://typeship.dev/docs";
 const DOCS_INDEX_URL_DEFAULT: string | null = "https://typeship.dev/docs/llms.txt";
-/** "meta" collapses per-operation tools into search/read/execute so huge
- * APIs don't flood agent context with hundreds of tools. */
+/** "meta" collapses per-operation tools into search, details, read and write
+ * so huge APIs don't flood agent context with hundreds of tools. */
 const TOOL_MODE: "operations" | "meta" = "meta";
+/** This server's own tools, named after the API. */
+const API_TOOLS: ApiTools = {"search":"typeship_api_search","details":"typeship_api_details","read":"typeship_api_read","write":"typeship_api_write","api":"the Typeship API"};
 /** Project-supplied guidance appended to the server instructions. */
 const CUSTOM_INSTRUCTIONS: string | null = null;
 /** The tool that returns the caller (the CLI's whoami target), named in the instructions. */
@@ -226,7 +228,7 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
   // Arguments are checked against the tool's schema first: unknown names,
   // wrong types and missing requirements come back as one isError result,
   // nothing reaches the API half-formed and nothing is dropped silently.
-  const prepared = prepareCall(op as unknown as OpLike, rawArgs, { maxChars: MAX_RESULT_CHARS, credentialUsername: credentialUsername(op, client) });
+  const prepared = prepareCall(op as unknown as OpLike, rawArgs, { tools: API_TOOLS, maxChars: MAX_RESULT_CHARS, credentialUsername: credentialUsername(op, client) });
   if (!prepared.ok) return prepared.outcome;
   const { args, fields, optionalFields, maxChars } = prepared.call;
   const values: Record<string, unknown> = {};
@@ -253,10 +255,10 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
       try { rawBody = fileArgument(rawBody); } catch (e) { fileIssues.push({ category: "INVALID_ARGUMENT", argument: "body", message: "body: cannot read " + String(rawBody) + " (" + (e as Error).message + ")" }); }
     }
   }
-  if (fileIssues.length > 0) return argumentsError(op, fileIssues);
+  if (fileIssues.length > 0) return argumentsError(op, fileIssues, API_TOOLS);
   // A tool result is one value: a streamed response is not available here.
   if (op.streamMethod && args[op.streamMethod.flag] === op.streamMethod.value) {
-    return argumentsError(op, [{ category: "INVALID_ARGUMENT", argument: op.streamMethod.flag, message: op.streamMethod.flag + ": streaming is not available over MCP, which returns one result per call. Call again without " + op.streamMethod.flag + " " + JSON.stringify(op.streamMethod.value) + " to get the complete response." }]);
+    return argumentsError(op, [{ category: "INVALID_ARGUMENT", argument: op.streamMethod.flag, message: op.streamMethod.flag + ": streaming is not available over MCP, which returns one result per call. Call again without " + op.streamMethod.flag + " " + JSON.stringify(op.streamMethod.value) + " to get the complete response." }], API_TOOLS);
   }
   const callArgs = buildArgs(
     op,
@@ -267,6 +269,7 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
   const errorContext = {
     authHint: remote ? AUTH_HINT_HTTP : AUTH_HINT_STDIO,
     docsUrl: docsSource.docsUrl(),
+    searchTool: API_TOOLS.search,
     hadCredential: !!remote || CLIENT_CREDENTIALS.get(client) === true,
     // A remote caller's token may be for any scheme, so name every scope.
     requiredScopes: remote ? requiredScopes(op.security) : sentScopes(op.security, CLIENT_SCHEMES.get(client)),
@@ -309,7 +312,7 @@ async function callOperationRaw(op: OpSpec, rawArgs: Record<string, unknown>, re
 }
 
 /** Name-or-ID resolution is the one wrapper around the ordinary executor,
- * so a direct operation tool and compact execute take exactly the same path. */
+ * so a direct operation tool and the read and write tools take exactly the same path. */
 const REFERENCE_CACHES = new Map<string, Map<string, string | number>>();
 function referenceCacheFor(authHeader?: string): Map<string, string | number> {
   const key = createHash("sha256").update(JSON.stringify([authHeader ?? "stdio", clientKey])).digest("hex");
@@ -330,7 +333,7 @@ async function callOperation(op: OpSpec, rawArgs: Record<string, unknown>, remot
   if (op.params.some((p) => p.credential && rawArgs[p.name] === undefined)) {
     try { username = credentialUsername(op, remote ? await remote.client() : getClient(op)); } catch { username = undefined; }
   }
-  const prepared = prepareCall(op as unknown as OpLike, rawArgs, { maxChars: MAX_RESULT_CHARS, credentialUsername: username });
+  const prepared = prepareCall(op as unknown as OpLike, rawArgs, { tools: API_TOOLS, maxChars: MAX_RESULT_CHARS, credentialUsername: username });
   if (!prepared.ok) return prepared.outcome;
   const unsupported = unsupportedAuthOutcome(op as unknown as OpLike);
   if (unsupported) return unsupported;
@@ -365,7 +368,7 @@ const LOCAL_CREDENTIALS = LOCAL_PROCESS && !ARGV.includes("--http");
 /** The callable operations: event streams are CLI-only, uploads are tools
  * only on a local server (mcpExposed), writes are out under --read-only,
  * and --tools narrows to a subset. A hidden operation is unknown to
- * tools/call and execute alike. */
+ * tools/call and to the read and write tools alike. */
 const MCP_OPS = visibleOps(OPS as unknown as OpLike[], { readOnly: READ_ONLY, include: INCLUDE, uploads: LOCAL_PROCESS }) as unknown as OpSpec[];
 const HIDDEN_WRITES = READ_ONLY ? visibleOps(OPS as unknown as OpLike[], { include: INCLUDE, uploads: LOCAL_PROCESS }).length - MCP_OPS.length : 0;
 const HAS_UPLOADS = MCP_OPS.some((op) => op.bodyKind === "multipart" || op.bodyKind === "binary");
@@ -385,6 +388,8 @@ function saveBinary(bytes: Uint8Array, _mediaType: string, suggestedName: string
 }
 
 const docsSource: DocsSource = {
+  tools: API_TOOLS,
+  mode: TOOL_MODE,
   ops: MCP_OPS as unknown as OpLike[],
   omittedOps: OMITTED_OPS as unknown as OpLike[],
   inputTypes: INPUT_TYPES,
@@ -406,6 +411,7 @@ function serverFor(remote?: RemoteContext): McpServer {
     serverInfo: { name: SERVER_NAME, title: "Typeship", version: SERVER_VERSION, ...(website ? { websiteUrl: website } : {}) },
     instructions: serverInstructions({
       title: "Typeship",
+      tools: API_TOOLS,
       ops: operations,
       toolCount: operations.length,
       generatedOperationCount: OPS.length,
@@ -420,15 +426,15 @@ function serverFor(remote?: RemoteContext): McpServer {
       custom: CUSTOM_INSTRUCTIONS,
     }),
     toolsTtlMs: TOOLS_TTL_MS,
-    listTools: () => toolDefinitions(source.ops, TOOL_MODE, source.omittedOps),
+    listTools: () => toolDefinitions(source.ops, TOOL_MODE, API_TOOLS, source.omittedOps),
     unknownToolMessage: TOOL_MODE === "meta"
-      ? (name) => "Unknown tool: " + name + ". This server uses compact mode; call search_docs to discover an operation, then call execute with operation: \"" + name + "\"."
+      ? (name) => "Unknown tool: " + name + ". This server uses compact mode; find the operation with " + API_TOOLS.search + ", then run it by name with " + API_TOOLS.read + " or " + API_TOOLS.write + "."
       : undefined,
     callTool: async (name, args) => {
       const shared = await callSharedTool(name, args, source, (op, opArgs) => callOperation(op as OpSpec, opArgs, remote));
       if (shared !== undefined) return shared;
       // tools/list is the callable contract. In meta mode every operation
-      // goes through execute, including its destructive-operation
+      // goes through the read or write tool, including the write tool's
       // confirmation gate; an unlisted operation name must stay unknown.
       if (TOOL_MODE !== "operations") return undefined;
       const op = operations.find((o) => o.tool === name);

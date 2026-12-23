@@ -28,7 +28,7 @@ petstore Spec is a runnable sample.
 ## MCP server
 - `README.md` shows how to connect an MCP client. The server supports MCP `2025-11-25` and `2026-07-28` and picks the version automatically; clients need no protocol flags.
 - Clients start the server with `npx -y --package @typeship-ax/mcp typeship-mcp`. Set the auth environment variables in the client's configuration; `--read-only` removes write tools.
-- This package exposes the compact `search_docs`, `read_docs`, and `execute` surface. Find an operation, read its arguments and example with `read_docs`, then call `execute` with its name and `arguments`; destructive operations, and those marked `confirmation_required` in `api.json`, return `CONFIRMATION_REQUIRED` until repeated with `confirm: true`. Operation names are not directly callable tools in this mode.
+- Find an operation with `typeship_api_search` and read its arguments, an example and its safety with `typeship_api_details`. Then pass its name and `arguments` to `typeship_api_read` if it only reads data, or to `typeship_api_write` if it changes data. `typeship_api_read` refuses an operation that changes data. Destructive operations, and those marked `confirmation_required` in `api.json`, return `CONFIRMATION_REQUIRED` until repeated with `confirm: true`. Operation names are not directly callable tools in this mode.
 - Tool arguments are checked against the schema before any request (unknown or mistyped arguments are one `isError` result with per-argument issues); pass `fields` (dotted paths) to keep only the result keys you need; errors carry `category` and `next_steps`, plus `code` when the API sent its own error code.
 
 ## Safety
@@ -39,4 +39,4 @@ petstore Spec is a runnable sample.
 
 ## Documentation
 - The reference for this exact package: `api.md` (offline, always current with the code).
-- Conceptual guides live on the docs site, and `https://typeship.dev/docs/llms.txt` lists its pages. For questions about how the API's concepts fit together (flows, ordering, environments), search the guides with the MCP `search_docs` tool, then read only the pages you need. Relative links in the spec resolve against `https://typeship.dev/docs`.
+- Conceptual guides live on the docs site, and `https://typeship.dev/docs/llms.txt` lists its pages. For questions about how the API's concepts fit together (flows, ordering, environments), search the guides with the MCP `typeship_api_search` tool, then read only the pages you need. Relative links in the spec resolve against `https://typeship.dev/docs`.

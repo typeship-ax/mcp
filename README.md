@@ -73,7 +73,7 @@ The server supports MCP `2025-11-25` and `2026-07-28` and picks the version auto
 
 ## Tools
 
-The server runs over stdio with no runtime dependencies and exposes a compact discovery surface: `search_docs`, `read_docs`, and `execute`. Read an operation before executing it to get its arguments, an example, and its safety classification.
+The server runs over stdio with no runtime dependencies and exposes a compact set of tools. Find an operation with `typeship_api_search` and read its arguments, an example and its safety with `typeship_api_details`. Then pass its name and `arguments` to `typeship_api_read` if it only reads data, or to `typeship_api_write` if it changes data. Approve `typeship_api_read` on its own to let an agent read without letting it write.
 
 Tool input schemas come from the OpenAPI spec, so agents see real parameter types and required fields. Arguments are checked before anything reaches the API (unknown or mistyped ones come back as one `isError` result, nothing is dropped), every tool takes `fields` to keep only the result keys it needs, and errors carry a stable `code` and `next_steps`.
 
