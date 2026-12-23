@@ -5,8 +5,8 @@
  * The protocol layer of the MCP server, shared by its stdio and HTTP
  * transports: JSON-RPC shape checks, the per-request _meta rules,
  * Streamable HTTP header validation, result wrapping, and the tool
- * surface (per-operation tools or the three-tool "meta" shape, plus the
- * search_docs / read_docs pair). Also the agent-facing contract of a tool
+ * surface (per-operation tools or the compact "meta" shape, plus the
+ * search and details tools). Also the agent-facing contract of a tool
  * call: argument validation and coercion against the tool's input schema
  * (via ./arguments, shared with the CLI), field projection, a size cap on results,
  * and error results that carry a stable category and next steps. Transport,
@@ -531,10 +531,20 @@ export async function handleRpc(server: McpServer, incoming: unknown, protocolVe
 
 // ---- tool surface ---------------------------------------------------------------
 
-/** POST operations the IR named as reads: POST /search, POST /query, and
+/** POST operations the IR named as reads: POST /search, POST /count, and
  * friends are read-only in every way that matters to a client deciding
- * whether to ask before calling. */
-const READ_METHOD_NAME = /^(list|search|query|get|find|count|lookup|retrieve|fetch|read|check|preview|validate|describe)(?![a-z])/i;
+ * whether to ask before calling. Only the whole name counts, so getOrCreate is
+ * a write. So are query, which runs whatever SQL it is given on APIs such as
+ * Cloudflare D1, and read, which marks something read. */
+const READ_METHOD_NAME = /^(list|search|get|find|count|lookup|retrieve|fetch|check|preview|validate|describe)\d*$/i;
+
+/** Words that make a GET a write, first in its name or with no read verb: Slack
+ * declares views.publish, apps.uninstall and auth.revoke as GETs. A read taken
+ * for a write only asks for approval; a write taken for a read would run
+ * without it. Words that are mostly nouns in a GET, such as exchange, credit
+ * and invoice, are left out: exchangeRates reads. */
+const WRITE_VERB = /^(create|add|insert|update|upsert|set|save|send|share|publish|submit|upload|import|install|uninstall|enable|activate|reset|restore|clear|flush|logout|trigger|run|execute|start|stop|pause|resume|restart|reboot|open|push|join|leave|kick|ban|subscribe|unsubscribe|register|unregister|approve|mark|move|rename|rotate|refresh|sync|pay|charge|refund|capture|authorize|payout|transfer|withdraw|deposit|settle|collect|redeem|reverse|convert|swap|buy|sell|purchase|checkout|reserve|confirm|accept|decline|deny|dismiss|acknowledge|complete|finish|finalize|fulfill|ship|reissue|block|unblock|freeze|unfreeze|lock|unlock|suspend|reinstate|attach|connect|unlink|assign|unassign|grant|invite|notify|vote|reply|follow|unfollow|replay|retry|requeue|resend|deploy|rollback|promote|merge|clone|copy|duplicate|generate|apply|launch|simulate|enroll|onboard|request|edit|modify|patch|replace|write|append|put|adjust|increment|decrement|empty|wipe|erase|drop|kill|abort|halt)$/i;
+const READ_VERB = /^(get|list|find|fetch|retrieve|describe|search|count|lookup|read|download|export|show|check|preview|validate|is|has|can)$/i;
 /** Words in a method name that destroy or disable what it touches. Matched
  * against each whole word of the name, so cancel, deleteAccount, issueDelete
  * and issueRemoveLabel match, and unarchive or cancellation do not. */
@@ -545,6 +555,20 @@ function nameWords(name: string): string[] {
   return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/[^A-Za-z0-9]+/);
 }
 
+/** Is this one word a verb that changes data? A digit after it, as in
+ * import2AList, does not hide it. */
+function writeWord(word: string): boolean {
+  return [WRITE_VERB, DESTRUCTIVE_NAME].some((verbs) => verbs.test(word.replace(/\d+$/, "")));
+}
+
+/** Does a POST's name say that it only reads? It starts with a read verb, and
+ * nothing after that is a second action: searchOrders reads, and refundAList,
+ * checkAndCancel and check3dsThenCapture do not. */
+export function namedLikeRead(name: string): boolean {
+  const [verb, ...rest] = nameWords(name);
+  return READ_METHOD_NAME.test(verb!) && !rest.some((word) => writeWord(word) || /^(and|or|then)$/i.test(word));
+}
+
 /** A word after "can" names a permission, not the action: GitHub's
  * updateEnterpriseMembersCanDeleteIssuesSetting changes a setting. */
 function destructiveName(name: string): boolean {
@@ -552,12 +576,16 @@ function destructiveName(name: string): boolean {
   return words.some((word, i) => DESTRUCTIVE_NAME.test(word) && words[i - 1]?.toLowerCase() !== "can");
 }
 
-/** Is this operation a read (a GET/HEAD, a GraphQL query, or a POST the
- * spec named like a search)? Drives readOnlyHint and the read-only surface. */
+/** Is this operation a read (a GET/HEAD not named like a write, a GraphQL
+ * query, or a POST the spec named like a search)? Drives readOnlyHint, the
+ * read tool and the read-only surface. */
 export function isReadOperation(op: { httpMethod: string; method?: string; graphql?: { kind: string } }): boolean {
   const m = op.httpMethod.toUpperCase();
   if (op.graphql) return op.graphql.kind === "query";
-  if (m === "GET" || m === "HEAD") return true;
+  if (m === "GET" || m === "HEAD") {
+    const words = nameWords((op.method ?? "").replace(/(log|sign)[-_]?(out|off)/i, "logout"));
+    return !writeWord(words[0]!) && (words.some((word) => READ_VERB.test(word)) || !words.some(writeWord));
+  }
   return m === "POST" && op.method !== undefined && READ_METHOD_NAME.test(op.method);
 }
 
@@ -603,7 +631,7 @@ export function requiresConfirmation(op: { httpMethod: string; method?: string; 
 /** The confirmation question for an operation tool called directly. Only
  * operations the spec asks to confirm without calling them destructive get
  * one: destructive tools carry destructiveHint, which clients already ask
- * about, and in meta mode execute's confirm: true gate applies instead. */
+ * about, and in meta mode the write tool's confirm: true gate applies instead. */
 export function directConfirmationPrompt(ops: OpLike[], mode: "operations" | "meta", name: string): string | null {
   if (mode !== "operations") return null;
   const op = ops.find((o) => o.tool === name);
@@ -670,41 +698,82 @@ export function operationTool(op: OpLike): ToolDefinition {
 
 export { SEARCH_PAGE_SIZE } from "./search.js";
 
-export const SEARCH_DOCS_TOOL: ToolDefinition = {
-  name: "search_docs",
-  description: "Search this API's reference (operations, parameters) and, when a docs site is configured, its guides. Best matches first; page through with page.",
-  inputSchema: { type: "object", properties: { query: { type: "string", description: "The task in a few words, e.g. \"assign issue\" or \"list calls\"" }, page: { type: "integer", minimum: 1, description: "Page of reference matches (" + SEARCH_PAGE_SIZE + " per page), default 1" } }, required: ["query"] },
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-};
+/** The names of the tools a server adds to the API's operations. They carry
+ * the API's name (acme_api_search), so an agent or a person approving a call
+ * can tell two connected servers apart. */
+export interface ApiTools {
+  search: string;
+  details: string;
+  /** Meta mode: runs an operation that only reads. */
+  read: string;
+  /** Meta mode: runs an operation that changes data. */
+  write: string;
+  /** How prose names the API: "the Acme API". */
+  api: string;
+}
 
-export const READ_DOCS_TOOL: ToolDefinition = {
-  name: "read_docs",
-  description: 'Read a documentation page: an operation reference (a tool name, or dotted "resource.method"), a named input type such as a filter, or a docs-site guide page by name or URL. Long pages come in parts; pass the offset a part ends with to continue.',
-  inputSchema: { type: "object", properties: { page: { type: "string" }, path: { type: "string", description: "A dotted argument path within the operation or type, e.g. \"filter.team.key\": that field's type, with its named type's fields or values" }, schema: { type: "boolean", description: "Also return the operation's complete input and output JSON Schemas, default false" }, offset: { type: "integer", minimum: 0, description: "Character offset to continue a long page from, default 0" } }, required: ["page"] },
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-};
+export function apiTools(stem: string, api: string): ApiTools {
+  return { search: stem + "_search", details: stem + "_details", read: stem + "_read", write: stem + "_write", api };
+}
 
-export const EXECUTE_TOOL: ToolDefinition = {
-  name: "execute",
-  description: "Execute an API operation by name. Discover it with search_docs, then read_docs <operation> for its arguments, example, and safety classification. Destructive operations, and others whose read_docs says so, require confirm: true.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      operation: { type: "string", description: "Operation tool name returned by search_docs" },
-      arguments: { type: "object", description: "Operation arguments keyed by parameter name" },
-      confirm: { type: "boolean", description: "Required and must be true for destructive operations and others whose reference says execute requires confirm: true. Omit otherwise." },
+/** The meta-mode tool that runs an operation. */
+export function runToolFor(op: Parameters<typeof operationSafety>[0], tools: ApiTools): string {
+  return operationSafety(op) === "read" ? tools.read : tools.write;
+}
+
+function searchTool(tools: ApiTools): ToolDefinition {
+  return {
+    name: tools.search,
+    title: "Search " + tools.api,
+    description: "Search the reference for " + tools.api + " (operations, parameters) and, when a docs site is configured, its guides. Best matches first; page through with page.",
+    inputSchema: { type: "object", properties: { query: { type: "string", description: "The task in a few words, e.g. \"assign issue\" or \"list calls\"" }, page: { type: "integer", minimum: 1, description: "Page of reference matches (" + SEARCH_PAGE_SIZE + " per page), default 1" } }, required: ["query"] },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  };
+}
+
+function detailsTool(tools: ApiTools): ToolDefinition {
+  return {
+    name: tools.details,
+    title: "Read the reference for " + tools.api,
+    description: "Read one reference page for " + tools.api + ": an operation (a tool name, or dotted \"resource.method\"), a named input type such as a filter, or a docs-site guide page by name or URL. Long pages come in parts; pass the offset a part ends with to continue.",
+    inputSchema: { type: "object", properties: { page: { type: "string" }, path: { type: "string", description: "A dotted argument path within the operation or type, e.g. \"filter.team.key\": that field's type, with its named type's fields or values" }, schema: { type: "boolean", description: "Also return the operation's complete input and output JSON Schemas, default false" }, offset: { type: "integer", minimum: 0, description: "Character offset to continue a long page from, default 0" } }, required: ["page"] },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  };
+}
+
+/** The meta-mode tool that runs operations by name: one for reads and one for
+ * writes, so a client can approve them separately. `ops` are the ones it runs;
+ * `both` says whether the server lists the other tool too. */
+function runTool(tools: ApiTools, kind: "read" | "write", ops: OpLike[], both: boolean): ToolDefinition {
+  const example = ops.find((op) => op.showcase) ?? ops[0]!;
+  const lookUp = " Find the operation with " + tools.search + ", then get its arguments and an example from " + tools.details + ".";
+  return {
+    name: tools[kind],
+    title: (kind === "read" ? "Read data from " : "Change data in ") + tools.api,
+    description: kind === "read"
+      ? "Run an operation of " + tools.api + " that only reads data, by name. Operations that change data are refused" + (both ? "; run those with " + tools.write : "") + "." + lookUp
+      : "Run an operation of " + tools.api + " that creates, changes or deletes data, by name." + (both ? " Run operations that only read with " + tools.read + "." : "") + lookUp + " Destructive operations, and others whose reference says so, require confirm: true.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        operation: { type: "string", description: "Operation tool name returned by " + tools.search, examples: [example.tool] },
+        arguments: { type: "object", description: "Operation arguments keyed by parameter name" },
+        ...(ops.some(requiresConfirmation) ? { confirm: { type: "boolean", description: "Must be true for operations whose reference says they require it. Omit otherwise." } } : {}),
+      },
+      required: ["operation"],
     },
-    required: ["operation"],
-  },
-  annotations: { openWorldHint: false },
-};
+    annotations: kind === "read"
+      ? { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+      : { readOnlyHint: false, destructiveHint: ops.some((op) => operationSafety(op) === "destructive"), idempotentHint: false, openWorldHint: false },
+  };
+}
 
-/** The keys execute itself takes; everything else is an operation argument. */
-const EXECUTE_KEYS = ["operation", "arguments", "confirm"];
+/** The keys the read and write tools take; everything else is an operation argument. */
+const RUN_KEYS = ["operation", "arguments", "confirm"];
 
 /** Which operations a server exposes, beyond the streams rule. */
 export interface SurfaceOptions {
-  /** Hide every operation that is not a read (isReadOperation). */
+  /** Hide every operation that is not a read (operationSafety). */
   readOnly?: boolean;
   /** Keep only these: resource names, tool names, or dotted resource.method. */
   include?: string[];
@@ -714,10 +783,10 @@ export interface SurfaceOptions {
 
 /** The operations a server serves under these options: the callable set,
  * not just the listed one, so a hidden write is not reachable by name or
- * through execute either. Deterministic (spec) order. */
+ * through the write tool either. Deterministic (spec) order. */
 export function visibleOps<T extends OpLike>(ops: T[], options: SurfaceOptions = {}): T[] {
   let out = ops.filter((op) => mcpExposed(op, { uploads: options.uploads }));
-  if (options.readOnly) out = out.filter(isReadOperation);
+  if (options.readOnly) out = out.filter((op) => operationSafety(op) === "read");
   if (options.include && options.include.length > 0) {
     const wanted = new Set(options.include.map((s) => s.trim().toLowerCase()).filter(Boolean));
     out = out.filter((op) => includedBy(op, wanted));
@@ -786,26 +855,26 @@ export function parseIncludeList(value: string | undefined | null): string[] | u
 }
 
 /**
- * The tool list for a mode: every operation plus the docs pair, or the
- * three-tool "meta" shape (search_docs, read_docs, execute) that keeps huge
- * APIs from flooding an agent's context. Deterministic order.
+ * The tool list for a mode: every operation plus the search and details
+ * tools, or the "meta" shape (search, details, read, write) that keeps huge
+ * APIs from flooding an agent's context. Meta mode lists read and write only
+ * when the server has operations for them. Deterministic order.
  */
-export function toolDefinitions(ops: OpLike[], mode: "operations" | "meta", omittedOps: OpLike[] = []): ToolDefinition[] {
+export function toolDefinitions(ops: OpLike[], mode: "operations" | "meta", tools: ApiTools, omittedOps: OpLike[] = []): ToolDefinition[] {
   if (mode === "meta") {
-    const execute = structuredClone(EXECUTE_TOOL);
-    const operation = (execute.inputSchema.properties as Record<string, Record<string, unknown>>).operation!;
-    const example = ops.find((op) => op.showcase) ?? ops[0];
-    if (example) operation.examples = [example.tool];
+    const reads = ops.filter((op) => operationSafety(op) === "read");
+    const writes = ops.filter((op) => operationSafety(op) !== "read");
     const coverage = omittedOps.length > 0
       ? " This build includes " + ops.length + " of " + (ops.length + omittedOps.length) + " operations."
       : "";
     return [
-      { ...SEARCH_DOCS_TOOL, description: "Search this API's " + ops.length + " generated operations and, when a docs site is configured, its guides. Start here to find the operation you need." + coverage },
-      { ...READ_DOCS_TOOL, description: "Read an operation's reference (arguments, authentication, safety, an example and the result's shape) by tool name, a named input type, or a docs-site guide page. path narrows to one nested argument, e.g. \"filter.team.key\"; schema: true adds the complete JSON Schemas." },
-      execute,
+      { ...searchTool(tools), description: "Search the " + ops.length + " operations of " + tools.api + " and, when a docs site is configured, its guides. Start here to find the operation you need." + coverage },
+      { ...detailsTool(tools), description: "Read the reference for one operation of " + tools.api + " (arguments, authentication, safety, an example and the result's shape) by tool name, a named input type, or a docs-site guide page. path narrows to one nested argument, e.g. \"filter.team.key\"; schema: true adds the complete JSON Schemas." },
+      ...(reads.length > 0 ? [runTool(tools, "read", reads, writes.length > 0)] : []),
+      ...(writes.length > 0 ? [runTool(tools, "write", writes, reads.length > 0)] : []),
     ];
   }
-  return [...ops.map(operationTool), SEARCH_DOCS_TOOL, READ_DOCS_TOOL];
+  return [...ops.map(operationTool), searchTool(tools), detailsTool(tools)];
 }
 
 
@@ -873,6 +942,8 @@ export function meReferenceArguments(ops: OpLike[]): string[] {
 
 export interface InstructionsInput {
   title: string;
+  /** The names of the server's own tools. */
+  tools: ApiTools;
   /** Callable operations, used to advertise only capabilities the surface has. */
   ops: OpLike[];
   /** Operations the server serves (after read-only / include filtering). */
@@ -902,9 +973,15 @@ export interface InstructionsInput {
  * adds. One paragraph; agents read it once per session. */
 export function serverInstructions(input: InstructionsInput): string {
   const parts: string[] = [];
+  const { search, details, read, write } = input.tools;
+  const has = (kind: "read" | "write") => input.ops.some((op) => (operationSafety(op) === "read") === (kind === "read"));
+  const runs = [
+    ...(has("read") ? [read + " runs operations that only read data"] : []),
+    ...(has("write") ? [write + " runs operations that change data, and needs confirm: true for destructive ones and those the reference marks as requiring confirmation"] : []),
+  ];
   parts.push(input.mode === "meta"
-    ? input.title + " as MCP tools: search_docs, read_docs and execute over " + input.toolCount + " operations. Start with search_docs to find an operation, read_docs <tool> for its full argument reference, then execute it by name. Destructive operations, and those read_docs marks as requiring confirmation, require confirm: true on execute."
-    : input.title + " as MCP tools: one tool per operation (" + input.toolCount + "), plus search_docs to find operations and read_docs <tool> for an operation's full argument reference.");
+    ? input.title + " as MCP tools over " + input.toolCount + " operations. Find an operation with " + search + ", get its full argument reference with " + details + " <tool>, then run it by name. " + runs.join("; ") + "."
+    : input.title + " as MCP tools: one tool per operation (" + input.toolCount + "), plus " + search + " to find operations and " + details + " <tool> for an operation's full argument reference.");
   if (input.omittedOps?.length) {
     const generated = input.generatedOperationCount ?? input.toolCount;
     parts.push("This build includes " + generated + " of " + (generated + input.omittedOps.length) + " operations; calling or searching for one of the others returns PLAN_LIMIT.");
@@ -976,7 +1053,7 @@ function parseFields(value: unknown): { paths: string[][]; optional: string[] } 
 export function prepareCall(
   op: OpLike,
   rawArgs: Record<string, unknown>,
-  options: { maxChars?: number; credentialUsername?: string | null } = {},
+  options: { tools: ApiTools; maxChars?: number; credentialUsername?: string | null },
 ): { ok: true; call: PreparedCall } | { ok: false; outcome: ToolOutcome } {
   const schema = toolInputSchema(op);
   const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
@@ -995,7 +1072,7 @@ export function prepareCall(
       args[close] = value;
       continue;
     }
-    const accepted = known.length <= 20 ? " Accepted: " + known.join(", ") + "." : " read_docs \"" + op.tool + "\" lists the " + known.length + " accepted arguments.";
+    const accepted = known.length <= 20 ? " Accepted: " + known.join(", ") + "." : " " + options.tools.details + " {\"page\": \"" + op.tool + "\"} lists the " + known.length + " accepted arguments.";
     issues.push({
       category: "UNKNOWN_ARGUMENT",
       argument: name,
@@ -1045,7 +1122,7 @@ export function prepareCall(
     }
   }
 
-  if (issues.length > 0) return { ok: false, outcome: argumentsError(op, issues) };
+  if (issues.length > 0) return { ok: false, outcome: argumentsError(op, issues, options.tools) };
   return { ok: true, call: { args, fields, optionalFields, maxChars: options.maxChars ?? DEFAULT_MAX_RESULT_CHARS } };
 }
 
@@ -1279,7 +1356,7 @@ export async function resolveReferences(
 
 /** The isError result for bad arguments: one stable category, one issue per
  * argument, and the way out. */
-export function argumentsError(op: { tool: string }, issues: ArgumentIssue[]): ToolOutcome {
+export function argumentsError(op: { tool: string }, issues: ArgumentIssue[], tools: ApiTools): ToolOutcome {
   const structured = {
     error: "InvalidArguments",
     category: "INVALID_ARGUMENTS",
@@ -1288,7 +1365,7 @@ export function argumentsError(op: { tool: string }, issues: ArgumentIssue[]): T
     retryable: false,
     next_steps: [
       "Fix the arguments listed in issues and call " + op.tool + " again.",
-      "read_docs {\"page\": \"" + op.tool + "\"} lists every argument with its type and whether it is required.",
+      ...(Object.values(tools).includes(op.tool) ? [] : [tools.details + " {\"page\": \"" + op.tool + "\"} lists every argument with its type and whether it is required."]),
     ],
   };
   return { text: JSON.stringify(structured), isError: true, structured };
@@ -1598,7 +1675,7 @@ export async function binaryOutcome(blob: Blob, options: BinaryOptions = {}): Pr
 export type ErrorCategory =
   | "NO_AUTH" | "AUTH_INVALID" | "PERMISSION_DENIED" | "INSUFFICIENT_SCOPE" | "PLAN_LIMIT" | "NOT_FOUND" | "INVALID_REQUEST" | "CONFLICT" | "RATE_LIMITED"
   | "SPEC_INVALID" | "SERVER_ERROR" | "NETWORK_ERROR" | "REDIRECT_FAILED" | "VALIDATION_FAILED" | "INVALID_ARGUMENTS" | "CONFIRMATION_REQUIRED"
-  | "REFERENCE_NOT_FOUND" | "REFERENCE_AMBIGUOUS" | "REFERENCE_SCAN_LIMIT" | "NOT_AVAILABLE" | "CALL_FAILED"
+  | "WRONG_TOOL" | "REFERENCE_NOT_FOUND" | "REFERENCE_AMBIGUOUS" | "REFERENCE_SCAN_LIMIT" | "NOT_AVAILABLE" | "CALL_FAILED"
   | "ACCOUNT_LINK_REQUIRED" | "ACCOUNT_LINK_CANCELLED" | "FIELDS_UNMATCHED";
 
 export interface ErrorContext {
@@ -1606,6 +1683,8 @@ export interface ErrorContext {
   authHint?: string | null;
   /** The API's docs site, for docs_url. */
   docsUrl?: string | null;
+  /** The tool that searches that site. */
+  searchTool?: string;
   /** True when a credential was sent with the request (401 means it was rejected). */
   hadCredential?: boolean;
   /** OAuth scopes the request's credential needs (see sentScopes); a 403
@@ -1932,7 +2011,7 @@ function statusClass(error: unknown, context: ErrorContext): { category: ErrorCa
       category: "SPEC_INVALID",
       nextSteps: [
         "The API rejected the spec it was given; its error message names the invalid part.",
-        context.docsUrl ? "Use search_docs with the error message, fix the spec, then call again." : "Fix the spec, then call again.",
+        context.docsUrl && context.searchTool ? "Use " + context.searchTool + " with the error message, fix the spec, then call again." : "Fix the spec, then call again.",
       ],
     };
   }
@@ -2054,6 +2133,10 @@ export function textError(text: string, category: ErrorCategory = "CALL_FAILED",
 
 export interface DocsSource {
   ops: OpLike[];
+  /** The names of the server's own tools. */
+  tools: ApiTools;
+  /** The tool list the server serves; only meta mode runs operations by name. */
+  mode: "operations" | "meta";
   /** Operations omitted from a capped generation. */
   omittedOps?: OpLike[];
   /** Operations this server's switches hide (read-only, a tools subset). */
@@ -2102,7 +2185,7 @@ function omittedPlanLimit(source: DocsSource, ops: OpLike[], requested?: string)
   return { text: JSON.stringify(structured), isError: true, structured };
 }
 
-/** Nesting read_docs spells out before pointing at schema: true. */
+/** Nesting the reference spells out before pointing at schema: true. */
 const REFERENCE_DEPTH = 3;
 /** Characters one top-level argument's nested fields may take; a deep
  * filter object is shown shallower until it fits. */
@@ -2227,7 +2310,7 @@ function referenceObject(schema: Record<string, unknown>): Record<string, unknow
 
 /** Where an argument line sits: the operation, the dotted path to it,
  * and the named input type of the object that holds it, when known. */
-interface ArgumentContext { tool: string; types?: InputTypes; path: string[]; typeName?: string }
+interface ArgumentContext { tool: string; detailsTool: string; types?: InputTypes; path: string[]; typeName?: string }
 
 /** One line per argument, nested fields indented beneath their object.
  * Each top-level argument is spelled out as deep as fits its budget. */
@@ -2277,7 +2360,7 @@ function referenceArgumentLines(schema: Record<string, unknown>, depth: number, 
     ];
     const nested = referenceObject(child);
     // An object argument reads as its named type (IssueFilter), which
-    // read_docs can look up; everything else keeps its inline type.
+    // the details tool can look up; everything else keeps its inline type.
     const expression = context.path.length === 0
       ? context.types?.args[context.tool]?.[name]
       : context.typeName ? context.types?.types[context.typeName]?.fields?.[name]?.type : undefined;
@@ -2299,7 +2382,7 @@ function referenceArgumentLines(schema: Record<string, unknown>, depth: number, 
     const keys = Object.keys(fields).filter((key) => !isDeprecatedSchema(fields[key]) || nestedRequired.has(key));
     const obsolete = Object.keys(fields).length - keys.length;
     // Field types (and any cut names) are one path lookup away.
-    lines.push(indent + "  fields: " + keys.slice(0, 40).join(", ") + (keys.length > 40 ? ", … " + (keys.length - 40) + " more: read_docs " + JSON.stringify({ page: context.tool, path: path.join(".") }) + " lists all" : "")
+    lines.push(indent + "  fields: " + keys.slice(0, 40).join(", ") + (keys.length > 40 ? ", … " + (keys.length - 40) + " more: " + context.detailsTool + " " + JSON.stringify({ page: context.tool, path: path.join(".") }) + " lists all" : "")
       + (obsolete > 0 ? " (and " + obsolete + " deprecated)" : ""));
   }
   if (deprecated.length > 0) lines.push(indent + "deprecated, avoid: " + deprecated.slice(0, 40).join(", ") + (deprecated.length > 40 ? ", … " + (deprecated.length - 40) + " more" : ""));
@@ -2328,13 +2411,14 @@ function referenceShape(schema: Record<string, unknown> | undefined, depth = 0):
 }
 
 /**
- * An operation's reference as read_docs returns it: what it does, whether
+ * An operation's reference as the details tool returns it: what it does, whether
  * it is safe, every argument in prose (types, enums, required, notes, and
  * nested fields), one example and the result's shape. The complete JSON
  * Schemas come with `schema: true`, as the CLI's `docs --schema` does; they
  * cost several times the rest and an agent rarely needs them to call.
  */
-export function referenceText(op: OpLike, options: { schema?: boolean; types?: InputTypes } = {}): string {
+export function referenceText(op: OpLike, source: Pick<DocsSource, "tools" | "mode" | "inputTypes">, options: { schema?: boolean } = {}): string {
+  const { tools, inputTypes: types } = source;
   const safety = operationSafety(op);
   // A credential-defaulted argument (Twilio's AccountSid) is left out, so the
   // example shows the call an agent should make.
@@ -2346,14 +2430,15 @@ export function referenceText(op: OpLike, options: { schema?: boolean; types?: I
     ...(op.summary ? [op.summary] : []),
     ...(op.description && op.description.trim() !== op.summary?.trim() ? ["", op.description.trim()] : []),
     "",
-    "Safety: " + safety + (requiresConfirmation(op) ? " (execute requires confirm: true)" : ""),
+    "Safety: " + safety + (requiresConfirmation(op) ? source.mode === "meta" ? " (requires confirm: true)" : " (confirm with the user first)" : ""),
+    ...(source.mode === "meta" ? ["Run with: " + runToolFor(op, tools)] : []),
     ...(op.auth ? ["Authentication: " + (op.authNotDeclared ? "not declared by the API Spec" : op.auth)] : []),
     ...(requiredScopes(op.security).length ? ["Required OAuth scopes: " + requiredScopes(op.security).join(", ")] : []),
   ];
   const input = toolInputSchema(op);
   if (Object.keys((input.properties ?? {}) as object).length > 0) {
     lines.push("", "Arguments:");
-    referenceArguments(input, lines, { tool: op.tool, types: options.types, path: [] });
+    referenceArguments(input, lines, { tool: op.tool, detailsTool: tools.details, types, path: [] });
   }
   lines.push("", "Example arguments: " + JSON.stringify(example));
   if (op.outputSchema) {
@@ -2368,11 +2453,11 @@ export function referenceText(op: OpLike, options: { schema?: boolean; types?: I
     const nested = Object.entries((input.properties ?? {}) as Record<string, Record<string, unknown>>)
       .find(([, child]) => child && typeof child === "object" && referenceObject(child))?.[0];
     if (nested) {
-      const named = namedTypesIn(options.types, options.types?.args[op.tool]?.[nested])[0];
-      lines.push("", "Nested arguments: read_docs " + JSON.stringify({ page: op.tool, path: nested }) + " gives an argument's type and all its fields; extend the path (\"" + nested + ".<field>\") to go deeper."
-        + (named ? " Named types read the same way: read_docs " + JSON.stringify({ page: named }) + "." : ""));
+      const named = namedTypesIn(types, types?.args[op.tool]?.[nested])[0];
+      lines.push("", "Nested arguments: " + tools.details + " " + JSON.stringify({ page: op.tool, path: nested }) + " gives an argument's type and all its fields; extend the path (\"" + nested + ".<field>\") to go deeper."
+        + (named ? " Named types read the same way: " + tools.details + " " + JSON.stringify({ page: named }) + "." : ""));
     }
-    lines.push("", "Full input and output JSON Schemas: read_docs " + JSON.stringify({ page: op.tool, schema: true }) + ".");
+    lines.push("", "Full input and output JSON Schemas: " + tools.details + " " + JSON.stringify({ page: op.tool, schema: true }) + ".");
   }
   return lines.join("\n");
 }
@@ -2390,7 +2475,7 @@ export async function docsSearch(source: DocsSource, query: string, page = 1): P
     sections.push("Reference matches (best first" + (ranked.length > SEARCH_PAGE_SIZE ? ", page " + (pageIndex + 1) + " of " + Math.ceil(ranked.length / SEARCH_PAGE_SIZE) : "") + "):\n" +
       slice.map((r) => "- " + r.op.tool + ": " + searchLabel(r.op)).join("\n") +
       (more > 0 ? "\n(" + more + " more; pass page: " + (pageIndex + 2) + ")" : "") +
-      "\nread_docs {\"page\": \"<tool>\"} gives an operation's arguments and example.");
+      "\n" + source.tools.details + " {\"page\": \"<tool>\"} gives an operation's arguments and example.");
   } else if (ranked.length > 0) {
     sections.push("No reference matches on page " + (pageIndex + 1) + "; there are " + Math.ceil(ranked.length / SEARCH_PAGE_SIZE) + " pages.");
   }
@@ -2398,18 +2483,18 @@ export async function docsSearch(source: DocsSource, query: string, page = 1): P
   const guideSlice = guides.slice(pageIndex * SEARCH_PAGE_SIZE, (pageIndex + 1) * SEARCH_PAGE_SIZE);
   const proseMatchCount = guides.length;
   if (guideSlice.length > 0) {
-    sections.push("Guide matches (best first, " + guides.length + " pages; read_docs {\"page\": \"<url>\"} reads one):\n" + guideSlice.map((match) =>
+    sections.push("Guide matches (best first, " + guides.length + " pages; " + source.tools.details + " {\"page\": \"<url>\"} reads one):\n" + guideSlice.map((match) =>
       "- [" + match.title + (match.section ? " / " + match.section : "") + "](" + match.url + "): " + match.excerpt).join("\n"));
   }
   if (status === "unavailable") sections.push("The docs site is unavailable; the API reference was still searched.");
   // Lean on purpose: the text above is what most clients show the model,
-  // and this mirrors it rather than repeating the read_docs call per hit.
+  // and this mirrors it rather than repeating the details call per hit.
   const structured = {
     schema_version: "2", query, page: pageIndex + 1,
     reference: slice.map(({ op }) => ({ tool: op.tool, summary: searchLabel(op), ...(searchDeprecated(op) ? { deprecated: true } : {}) })),
     guides: guideSlice,
     totals: { reference: ranked.length, guides: guides.length }, guides_status: status,
-    ...(slice.length > 0 || guideSlice.length > 0 ? { read_docs: { page: "<tool name or guide url>" } } : {}),
+    ...(slice.length > 0 || guideSlice.length > 0 ? { details: { tool: source.tools.details, page: "<tool name or guide url>" } } : {}),
     ...(more > 0 ? { next_page: pageIndex + 2 } : {}),
   };
   if (omittedRanked.length > 0 && ranked.length === 0 && proseMatchCount === 0) {
@@ -2438,39 +2523,39 @@ function searchLabel(op: OpLike): string {
   return (searchDeprecated(op) ? "(deprecated) " : "") + (op.summary ?? operationLabel(op));
 }
 
-/** Characters one read_docs call returns; the rest is paged by offset. */
-export const READ_DOCS_LIMIT = 20_000;
+/** Characters one details call returns; the rest is paged by offset. */
+export const DETAILS_LIMIT = 20_000;
 
 /** One part of a long page, ending with how to read the next part. */
-function docsPart(page: string, text: string, offset: number, schema = false): string {
-  return docsPartFor({ page, ...(schema ? { schema: true } : {}) }, text, offset);
+function docsPart(source: DocsSource, page: string, text: string, offset: number, schema = false): string {
+  return docsPartFor(source, { page, ...(schema ? { schema: true } : {}) }, text, offset);
 }
 
-/** docsPart for any read_docs arguments (a page, a path, schema). */
-function docsPartFor(request: Record<string, unknown>, text: string, offset: number): string {
-  if (offset <= 0 && text.length <= READ_DOCS_LIMIT) return text;
+/** docsPart for any details arguments (a page, a path, schema). */
+function docsPartFor(source: DocsSource, request: Record<string, unknown>, text: string, offset: number): string {
+  if (offset <= 0 && text.length <= DETAILS_LIMIT) return text;
   const start = Math.min(Math.max(0, offset), text.length);
-  const end = Math.min(text.length, start + READ_DOCS_LIMIT);
+  const end = Math.min(text.length, start + DETAILS_LIMIT);
   const more = end < text.length
-    ? "\n\n[Characters " + start + "-" + end + " of " + text.length + ". Continue with read_docs " + JSON.stringify({ ...request, offset: end }) + ".]"
+    ? "\n\n[Characters " + start + "-" + end + " of " + text.length + ". Continue with " + source.tools.details + " " + JSON.stringify({ ...request, offset: end }) + ".]"
     : "\n\n[Characters " + start + "-" + end + " of " + text.length + "; end of page.]";
   return text.slice(start, end) + more;
 }
 
-/** How read_docs names a type lookup, for the pages that mention types. */
-function readDocsTypeHint(name: string): string {
-  return "read_docs " + JSON.stringify({ page: name });
+/** How to look a type up, for the pages that mention types. */
+function typeHint(source: DocsSource): (name: string) => string {
+  return (name) => source.tools.details + " " + JSON.stringify({ page: name });
 }
 
 /** One argument path within an operation or a named type. */
 function docsPathOutcome(source: DocsSource, root: { tool: string; inputSchema: Record<string, unknown> } | { type: string }, page: string, path: string, offset: number): ToolOutcome {
-  const found = argumentPathText(source.inputTypes, root, path, readDocsTypeHint);
-  if (found.ok) return { text: docsPartFor({ page, path }, found.text, offset), isError: false };
+  const found = argumentPathText(source.inputTypes, root, path, typeHint(source));
+  if (found.ok) return { text: docsPartFor(source, { page, path }, found.text, offset), isError: false };
   const structured = {
     error: "NotFoundError", category: "NOT_FOUND", message: found.message,
     ...(found.available.length > 0 ? { available: found.available } : {}),
     retryable: false,
-    next_steps: [found.available.length > 0 ? "Pass one of the available fields as the next path segment." : "read_docs " + JSON.stringify({ page }) + " lists the arguments."],
+    next_steps: [found.available.length > 0 ? "Pass one of the available fields as the next path segment." : source.tools.details + " " + JSON.stringify({ page }) + " lists the arguments."],
   };
   return { text: JSON.stringify(structured), isError: true, structured };
 }
@@ -2482,10 +2567,10 @@ export async function docsRead(source: DocsSource, page: string, offset = 0, opt
     if (opMatch) return docsPathOutcome(source, { tool: opMatch.tool, inputSchema: toolInputSchema(opMatch) }, page, options.path, offset);
     if (typeMatch) return docsPathOutcome(source, { type: typeMatch }, page, options.path, offset);
   }
-  if (opMatch) return { text: docsPart(page, referenceText(opMatch, { schema: options.schema, types: source.inputTypes }), offset, options.schema === true), isError: false };
+  if (opMatch) return { text: docsPart(source, page, referenceText(opMatch, source, { schema: options.schema }), offset, options.schema === true), isError: false };
   const omittedMatch = findOperation(source.omittedOps ?? [], page);
   if (omittedMatch) return omittedPlanLimit(source, [omittedMatch], omittedMatch.tool);
-  if (typeMatch) return { text: docsPartFor({ page }, inputTypeText(source.inputTypes!, typeMatch, readDocsTypeHint), offset), isError: false };
+  if (typeMatch) return { text: docsPartFor(source, { page }, inputTypeText(source.inputTypes!, typeMatch, typeHint(source)), offset), isError: false };
   let target = page;
   if (!/^https?:\/\//.test(target)) {
     const index = await fetchDocs(source, "llms.txt");
@@ -2495,17 +2580,17 @@ export async function docsRead(source: DocsSource, page: string, offset = 0, opt
   if (text === null) {
     return textError(source.docsUrl() === null && (source.docsIndexUrl?.() ?? null) === null
       ? "A docs URL was not provided at generate time, and no generated operation matches \"" + page + "\"."
-      : "Couldn't fetch \"" + page + "\". Use search_docs to find pages.", "NOT_FOUND", ["search_docs finds operations and guide pages."],
+      : "Couldn't fetch \"" + page + "\". Use " + source.tools.search + " to find pages.", "NOT_FOUND", [source.tools.search + " finds operations and guide pages."],
       source.docsUrl() === null && (source.docsIndexUrl?.() ?? null) === null);
   }
-  return { text: docsPart(page, text, offset), isError: false };
+  return { text: docsPart(source, page, text, offset), isError: false };
 }
 
 /**
- * Dispatch for the shared tools (search_docs, read_docs, execute); returns
- * undefined for anything else so the caller can run its own tools.
- * `runOperation` is how an execute call reaches the API; `source.ops` is
- * the callable set, so a hidden operation is unknown here too.
+ * Dispatch for the server's own tools (ApiTools); returns undefined for
+ * anything else so the caller can run its own tools. `runOperation` is how a
+ * read or write call reaches the API; `source.ops` is the callable set, so a
+ * hidden operation is unknown here too.
  */
 export async function callSharedTool(
   name: string,
@@ -2513,12 +2598,13 @@ export async function callSharedTool(
   source: DocsSource,
   runOperation: (op: OpLike, args: Record<string, unknown>) => Promise<ToolOutcome>,
 ): Promise<ToolOutcome | undefined> {
-  if (name === "search_docs") {
-    if (typeof args.query !== "string") return argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "query", message: "search_docs requires a query string." }]);
+  const { tools } = source;
+  if (name === tools.search) {
+    if (typeof args.query !== "string") return argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "query", message: name + " requires a query string." }], tools);
     const page = typeof args.page === "number" ? args.page : typeof args.page === "string" && /^\d+$/.test(args.page) ? Number(args.page) : 1;
     return docsSearch(source, args.query, page);
   }
-  if (name === "read_docs") {
+  if (name === tools.details) {
     const offset = typeof args.offset === "number" ? args.offset : typeof args.offset === "string" && /^\d+$/.test(args.offset) ? Number(args.offset) : 0;
     const schema = args.schema === true || args.schema === "true";
     if (typeof args.page === "string" && !findOperation(source.ops, args.page)) {
@@ -2526,19 +2612,19 @@ export async function callSharedTool(
       if (hidden) return hiddenOutcome(hidden);
     }
     const path = typeof args.path === "string" ? args.path : undefined;
-    return typeof args.page === "string" ? docsRead(source, args.page, offset, { schema, path }) : argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "page", message: "read_docs requires a page string." }]);
+    return typeof args.page === "string" ? docsRead(source, args.page, offset, { schema, path }) : argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "page", message: name + " requires a page string." }], tools);
   }
-  if (name === "execute") {
-    if (typeof args.operation !== "string") return argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "operation", message: "execute requires an operation name." }]);
+  if (source.mode === "meta" && (name === tools.read || name === tools.write)) {
+    if (typeof args.operation !== "string") return argumentsError({ tool: name }, [{ category: "MISSING_ARGUMENT", argument: "operation", message: name + " requires an operation name." }], tools);
     // Operation arguments (fields included) belong inside arguments; a
     // stray top-level key would otherwise be ignored without a word.
-    const stray = Object.keys(args).filter((key) => !EXECUTE_KEYS.includes(key) && args[key] !== undefined);
+    const stray = Object.keys(args).filter((key) => !RUN_KEYS.includes(key) && args[key] !== undefined);
     if (stray.length > 0) {
       return argumentsError({ tool: name }, stray.map((key) => ({
         category: "UNKNOWN_ARGUMENT" as const,
         argument: key,
-        message: "Unknown argument \"" + key + "\" to execute, which takes " + EXECUTE_KEYS.join(", ") + ". Put operation arguments, including fields, inside arguments: {\"operation\": \"" + args.operation + "\", \"arguments\": {\"" + key + "\": …}}.",
-      })));
+        message: "Unknown argument \"" + key + "\" to " + name + ", which takes " + RUN_KEYS.join(", ") + ". Put operation arguments, including fields, inside arguments: {\"operation\": \"" + args.operation + "\", \"arguments\": {\"" + key + "\": …}}.",
+      })), tools);
     }
     const target = findOperation(source.ops, args.operation);
     if (!target) {
@@ -2550,7 +2636,17 @@ export async function callSharedTool(
       return textError(
         "Unknown operation: " + args.operation + "." + (suggestions.length > 0 ? " Did you mean " + suggestions.join(", ") + "?" : ""),
         "NOT_FOUND",
-        [...(suggestions.length > 0 ? ["read_docs {\"page\": \"" + suggestions[0] + "\"} gives its arguments."] : []), "search_docs finds operations by name, path or description."],
+        [...(suggestions.length > 0 ? [tools.details + " {\"page\": \"" + suggestions[0] + "\"} gives its arguments."] : []), tools.search + " finds operations by name, path or description."],
+      );
+    }
+    // A client may have approved one of the two tools and not the other, so
+    // neither runs the other's operations.
+    const wanted = runToolFor(target, tools);
+    if (name !== wanted) {
+      return textError(
+        target.tool + (wanted === tools.write ? " changes data, and " + name + " only runs operations that read. Nothing was sent to the API." : " only reads data, and " + name + " only runs operations that change it. Nothing was sent to the API."),
+        "WRONG_TOOL",
+        ["Call " + wanted + " with the same operation and arguments" + (wanted === tools.write ? " if the change is intended." : ".")],
       );
     }
     // Some clients send nested objects as JSON text; read one back rather
@@ -2560,14 +2656,14 @@ export async function callSharedTool(
       try { opArgs = JSON.parse(opArgs); } catch { /* reported below */ }
     }
     if (opArgs === null || typeof opArgs !== "object" || Array.isArray(opArgs)) {
-      return argumentsError({ tool: name }, [{ category: "INVALID_ARGUMENT", argument: "arguments", message: "arguments must be an object of operation arguments, such as {\"operation\": \"" + target.tool + "\", \"arguments\": {…}}; got " + (Array.isArray(opArgs) ? "an array" : typeof args.arguments === "string" ? "a string that is not a JSON object" : JSON.stringify(opArgs)) + "." }]);
+      return argumentsError({ tool: name }, [{ category: "INVALID_ARGUMENT", argument: "arguments", message: "arguments must be an object of operation arguments, such as {\"operation\": \"" + target.tool + "\", \"arguments\": {…}}; got " + (Array.isArray(opArgs) ? "an array" : typeof args.arguments === "string" ? "a string that is not a JSON object" : JSON.stringify(opArgs)) + "." }], tools);
     }
     if (requiresConfirmation(target) && args.confirm !== true && args.confirm !== "true") {
       const destructive = operationSafety(target) === "destructive";
       return textError(
         "The " + (destructive ? "destructive " : "") + "operation " + target.tool + " requires explicit confirmation.",
         "CONFIRMATION_REQUIRED",
-        ["Review read_docs " + target.tool + ", then retry execute with confirm: true if the " + (destructive ? "destructive " : "") + "effect is intended."],
+        ["Review " + tools.details + " {\"page\": \"" + target.tool + "\"}, then call " + name + " again with confirm: true if the " + (destructive ? "destructive " : "") + "effect is intended."],
       );
     }
     return runOperation(target, opArgs as Record<string, unknown>);

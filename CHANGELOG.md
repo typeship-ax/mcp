@@ -4,6 +4,24 @@
 
 
 
+## 0.27.0 (2026-12-23)
+
+### Breaking changes
+
+| Before | Now |
+| --- | --- |
+| `search_docs` | `typeship_api_search` |
+| `read_docs` | `typeship_api_details` |
+| `execute`, for reading | `typeship_api_read` |
+| `execute`, for changes | `typeship_api_write` |
+
+`typeship_api_read` refuses an operation that changes data with `WRONG_TOOL` and sends nothing. You can now approve reads without approving writes. Update any allowlist that names the old tools. Lists still return `hasMore` and `nextPage`.
+
+### Changed
+
+- A Spec's `openapi_version` can now be `3.2`.
+- The reference text says what happens to open Draft pull requests when you delete a Project or Target.
+
 ## 0.26.0 (2026-12-22) (53 breaking)
 
 ### Changed
